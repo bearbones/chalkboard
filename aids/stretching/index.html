@@ -89,32 +89,34 @@
     </div>
   </section>
 
-  <section class="panel" aria-label="Anatomical atlas and multi-tissue dissection">
+  <section class="panel" aria-label="Anatomical motion and tissue response animation">
     <div class="panel-head">
       <div>
-        <h2>2. Multi-Tissue Anatomical Dissection &amp; Articulated Lever Diagram</h2>
-        <p class="muted">Inspect every stretch across six tissue layers: <b>bones &amp; landmarks</b>, <b>cartilage, discs &amp; bursae</b>, <b>ligaments &amp; capsules</b>, <b>tendons &amp; aponeuroses</b>, <b>striated muscle bellies</b>, and <b>peripheral nerves</b>. Scrub the extension slider or click any callout pin on the dissection plate.</p>
+        <h2>2. Animated Joint Motion &amp; Multi-Tissue Response</h2>
+        <p class="muted">Watch how the stretch moves the bony lever, elongates striated muscle fascicles, uncoils tendon crimp, tensions joint-capsule ligaments, decompresses cartilage discs &amp; bursae, glides peripheral nerves, and flushes the muscle belly with a 2.5× blood surge on release.</p>
       </div>
       <div class="toolbar">
         <label class="field">
-          <span>Inspect stretch</span>
+          <span>Stretch</span>
           <select id="scenario"></select>
         </label>
-        <label class="field">
-          <span>Joint extension <output id="strainOut">80%</output></span>
-          <input id="strainSlider" type="range" min="0" max="1" step="0.02" value="0.8">
-        </label>
+        <button id="animToggleBtn" class="btn" type="button">❚❚ Pause motion</button>
         <button id="toggleInSessionBtn" class="btn" type="button">+ In micro-session</button>
       </div>
     </div>
 
-    <div class="chip-grid" id="layerChips" role="group" aria-label="Filter anatomical tissue layers"></div>
-
     <div class="board-frame">
-      <canvas id="anatomyCanvas" aria-label="Whole-body musculoskeletal map and regional multi-tissue anatomical dissection"></canvas>
+      <canvas id="anatomyCanvas" aria-label="Animated multi-tissue joint motion and physiological tissue response"></canvas>
     </div>
 
-    <div id="pinDetailBox" class="milestone-box" aria-live="polite"></div>
+    <div class="tissue-legend" aria-label="Tissue colour key">
+      <span><i class="sw-dot" style="background:var(--s2)"></i>Muscle belly &amp; fascicles</span>
+      <span><i class="sw-dot" style="background:var(--s3)"></i>Tendon &amp; aponeurosis</span>
+      <span><i class="sw-dot" style="background:var(--s4)"></i>Ligament &amp; capsule</span>
+      <span><i class="sw-dot" style="background:var(--read)"></i>Cartilage, disc &amp; bursa</span>
+      <span><i class="sw-dot" style="background:var(--write)"></i>Nerve &amp; motion arc</span>
+      <span><i class="sw-dot" style="background:var(--good)"></i>Decompression &amp; 2.5× blood flush</span>
+    </div>
 
     <div class="milestone-box">
       <h3 id="anatTitle">Stretch</h3>

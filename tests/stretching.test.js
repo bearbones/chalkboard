@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRETCHES, STRETCH_BY_ID, MICRO_PRESETS, REFERENCES, TISSUE_ATLAS } from '../aids/stretching/src/anatomy.js';
-import { TISSUE_LAYERS, drawDetailedWholeBodyMap, drawRegionalDissection } from '../aids/stretching/src/diagrams.js';
+import { TISSUE_LAYERS, computeStretchCycleState, drawDetailedWholeBodyMap, drawRegionalDissection } from '../aids/stretching/src/diagrams.js';
 import {
   drain,
   crimpUncoilFraction,
@@ -115,15 +115,29 @@ test('multi-tissue dissection engine renders all 10 plates and callouts across t
     assert.ok(kinds.has('muscle') && kinds.has('ligament') && kinds.has('cartilage') && kinds.has('nerve'), `${s.id}: callouts span muscle, ligament, cartilage, and nerve`);
 
     for (const layer of TISSUE_LAYERS) {
-      const pinsFiltered = drawRegionalDissection(mockCtx, mockPal, { x: 0, y: 0, w: 600, h: 420 }, s, {
+      const pinsFiltered = drawRegionalDissection(mockCtx, mockPal, { x: 0, y: 0, w: 340, h: 380 }, s, {
         strainProgress: 0.5,
         activeLayer: layer.id,
+        cycleSec: 5.2,
       });
       if (layer.id !== 'all') {
         assert.ok(pinsFiltered.every((p) => p.kind === layer.id), `${s.id}/${layer.id}: filter isolates ${layer.id} callouts`);
       }
     }
   }
+
+  // Verify the 4-phase stretch animation cycle progresses through Tight -> Motion -> Creep -> Blood Flush
+  const p0 = computeStretchCycleState(0.5);
+  const p1 = computeStretchCycleState(3.0);
+  const p2 = computeStretchCycleState(6.0);
+  const p3 = computeStretchCycleState(8.8);
+  assert.equal(p0.phaseIndex, 0);
+  assert.equal(p1.phaseIndex, 1);
+  assert.equal(p2.phaseIndex, 2);
+  assert.equal(p3.phaseIndex, 3);
+  assert.ok(p1.strainProgress > p0.strainProgress, 'Phase 2 articulates joint beyond Phase 1 baseline');
+  assert.ok(p2.relaxProgress > p1.relaxProgress, 'Phase 3 accumulates viscoelastic stress relaxation');
+  assert.ok(p3.hyperemiaPulse > 0.5, 'Phase 4 triggers reactive hyperemia blood-flow surge');
 });
 
 test('generator trace: every stretch yields milestones and exhibits monotonic stress relaxation during a static hold', () => {

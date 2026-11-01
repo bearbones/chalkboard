@@ -1,12 +1,12 @@
-// Interactive wiring for the stretching aid.
-// Connects the Micro-Session Builder, Multi-Tissue Anatomical Dissection &
-// Lever Rig, Live 4-Layer Tissue Microscope (driven by `simulateHoldTrace`),
+// Interactive wiring & continuous motion animation for the stretching aid.
+// Connects the Micro-Session Builder, Continuously Animated Multi-Tissue
+// Dissection Stage, Live 4-Layer Tissue Microscope (driven by `simulateHoldTrace`),
 // and Diminishing-Returns / Posture-Chain visualisers.
 
 import { STRETCHES, STRETCH_BY_ID, MICRO_PRESETS, REFERENCES, TISSUE_ATLAS } from './anatomy.js';
 import { simulateHoldTrace, holdDurationResponse, evaluateMicroSession, simulateWeeklyHabit } from './model.js';
 import { readPalette, drawAnatomyAndRig, drawTissueMicroscope, drawHoldCurves, drawDoseResponsePlots, drawPostureChain } from './canvas.js';
-import { TISSUE_LAYERS, TISSUE_BADGE } from './diagrams.js';
+import { computeStretchCycleState } from './diagrams.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,11 +30,8 @@ const ui = {
   statHyperemia: $('statHyperemia'),
   statHyperemiaSub: $('statHyperemiaSub'),
   scenario: $('scenario'),
-  strainSlider: $('strainSlider'),
-  strainOut: $('strainOut'),
+  animToggleBtn: $('animToggleBtn'),
   toggleInSessionBtn: $('toggleInSessionBtn'),
-  layerChips: $('layerChips'),
-  pinDetailBox: $('pinDetailBox'),
   anatTitle: $('anatTitle'),
   anatProblem: $('anatProblem'),
   anatCue: $('anatCue'),
@@ -69,16 +66,16 @@ export const state = {
   sets: 1,
   daysPerWeek: 6,
   mode: 'static',
-  strainProgress: 0.82,
+  strainProgress: 0.85,
   activeLayer: 'all',
-  selectedPinIndex: 0,
+  cycleSec: 5.2,
+  animating: true,
+  lastAnimRaf: 0,
   ws: null,
   milestones: [],
   stepIdx: 140,
   playing: false,
   lastRaf: 0,
-  bodyHotspots: [],
-  calloutPins: [],
 };
 
 let pal = readPalette(document.documentElement);
@@ -117,7 +114,6 @@ function buildPresetsAndChips() {
         state.activePresetId = p.id;
         state.selectedIds = [...p.ids];
         state.activeStretchId = p.ids[0];
-        state.selectedPinIndex = 0;
         ui.scenario.value = state.activeStretchId;
         rebuildSimulation();
         syncControls();
@@ -142,32 +138,6 @@ function buildPresetsAndChips() {
       b.append(rankSpan, labelSpan);
       b.addEventListener('click', () => {
         toggleStretchInSession(s.id);
-      });
-      return b;
-    }),
-  );
-
-  ui.layerChips.replaceChildren(
-    ...TISSUE_LAYERS.map((layer) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
-      b.dataset.layer = layer.id;
-      b.setAttribute('aria-pressed', String(layer.id === state.activeLayer));
-      if (layer.id !== 'all') {
-        const dot = document.createElement('i');
-        dot.className = 'sw-dot';
-        dot.style.background = `var(--${layer.token})`;
-        b.append(dot);
-      }
-      const txt = document.createElement('span');
-      txt.textContent = layer.label;
-      b.append(txt);
-      b.addEventListener('click', () => {
-        state.activeLayer = layer.id;
-        state.selectedPinIndex = 0;
-        syncControls();
-        renderAll();
       });
       return b;
     }),
@@ -200,7 +170,6 @@ function toggleStretchInSession(id) {
     state.selectedIds = [...state.selectedIds, id];
   }
   state.activeStretchId = id;
-  state.selectedPinIndex = 0;
   ui.scenario.value = id;
   rebuildSimulation();
   syncControls();
@@ -242,14 +211,13 @@ function syncControls() {
   for (const b of ui.stretchChips.querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(state.selectedIds.includes(b.dataset.id)));
   }
-  for (const b of ui.layerChips.querySelectorAll('button')) {
-    b.setAttribute('aria-pressed', String(b.dataset.layer === state.activeLayer));
-  }
   const inSess = state.selectedIds.includes(state.activeStretchId);
   ui.toggleInSessionBtn.textContent = inSess ? '✓ In micro-session' : '+ Add to micro-session';
   ui.toggleInSessionBtn.className = inSess ? 'btn primary' : 'btn';
+  if (ui.animToggleBtn) {
+    ui.animToggleBtn.textContent = state.animating ? '❚❚ Pause motion' : '▶ Animate motion';
+  }
   ui.holdSecOut.textContent = `${state.holdSec} s`;
-  ui.strainOut.textContent = `${Math.round(state.strainProgress * 100)}%`;
 }
 
 // ---- Render Inspector & Dashboard Text --------------------------------------
@@ -308,14 +276,13 @@ function renderAnatomyInspector() {
     ...s.primaryMuscles.map((m) => {
       const card = document.createElement('div');
       card.className = 'muscle-card';
-      const curSarc = m.restingSarcomereUm + (m.stretchedSarcomereUm - m.restingSarcomereUm) * state.strainProgress;
       card.innerHTML = `
         <h4>${m.name} <span class="latin">(${m.latin})</span></h4>
         <dl class="meta-dl">
           <dt>Origin</dt><dd>${m.origin}</dd>
           <dt>Insertion</dt><dd>${m.insertion}</dd>
           <dt>Nerve</dt><dd>${m.innervation}</dd>
-          <dt>Sarcomere</dt><dd>${m.restingSarcomereUm.toFixed(2)} µm → <b>${curSarc.toFixed(2)} µm</b> (max ${m.stretchedSarcomereUm.toFixed(2)} µm)</dd>
+          <dt>Sarcomere</dt><dd>${m.restingSarcomereUm.toFixed(2)} µm → <b>${m.stretchedSarcomereUm.toFixed(2)} µm</b></dd>
         </dl>
       `;
       return card;
@@ -371,17 +338,6 @@ function renderAnatomyInspector() {
   );
 }
 
-function renderPinDetailBox() {
-  const pins = state.calloutPins || [];
-  if (!pins.length) {
-    ui.pinDetailBox.textContent = 'Tap or hover any callout label on the dissection diagram to inspect its tissue layer and role.';
-    return;
-  }
-  const activePin = pins.find((p) => p.index === state.selectedPinIndex) || pins[0];
-  const badge = TISSUE_BADGE[activePin.kind] || TISSUE_BADGE.bone;
-  ui.pinDetailBox.innerHTML = `<b>[${badge.tag}] ${activePin.label}:</b> ${activePin.detail} <span class="muted">(tap any callout pill on the dissection plate to inspect another structure)</span>`;
-}
-
 function renderMilestoneNarration() {
   if (!state.ws) return;
   const t = state.ws.t[state.stepIdx];
@@ -399,16 +355,15 @@ function renderMilestoneNarration() {
 
 function renderAnatomyCanvasOnly() {
   const stretch = STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0];
-  const { bodyHotspots, calloutPins } = drawAnatomyAndRig(ui.anatomyCanvas, pal, {
+  const anim = computeStretchCycleState(state.cycleSec);
+  state.strainProgress = anim.strainProgress;
+  drawAnatomyAndRig(ui.anatomyCanvas, pal, {
     stretch,
     selectedIds: state.selectedIds,
     strainProgress: state.strainProgress,
     activeLayer: state.activeLayer,
-    selectedPinIndex: state.selectedPinIndex,
+    cycleSec: state.cycleSec,
   });
-  state.bodyHotspots = bodyHotspots;
-  state.calloutPins = calloutPins;
-  renderPinDetailBox();
 }
 
 function renderAll() {
@@ -452,7 +407,19 @@ function renderAll() {
   });
 }
 
-// ---- Playback & Milestone Stepping ------------------------------------------
+// ---- Continuous Anatomical Motion Loop (Section 2) --------------------------
+function tickAnatomyLoop(now) {
+  if (!state.animating) return;
+  if (state.lastAnimRaf > 0) {
+    const dt = Math.min(0.08, (now - state.lastAnimRaf) / 1000);
+    state.cycleSec = (state.cycleSec + dt) % 10.0;
+    renderAnatomyCanvasOnly();
+  }
+  state.lastAnimRaf = now;
+  requestAnimationFrame(tickAnatomyLoop);
+}
+
+// ---- Playback & Milestone Stepping (Section 3 Microscope) -------------------
 function setPlaying(on) {
   state.playing = on;
   ui.playHoldBtn.textContent = on ? '❚❚ Pause' : '▶ Play hold';
@@ -472,12 +439,8 @@ function tickPlay(now) {
   state.stepIdx = Math.min(state.ws.n - 1, Math.round(curT / dtSim));
   ui.timeScrubber.value = String(state.ws.t[state.stepIdx]);
   ui.timeOut.textContent = `${state.ws.t[state.stepIdx].toFixed(1)} s`;
-  state.strainProgress = Math.min(1, state.ws.strain[state.stepIdx] / Math.max(0.05, (STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0]).mechanics.targetStrain));
-  ui.strainSlider.value = String(state.strainProgress.toFixed(2));
-  ui.strainOut.textContent = `${Math.round(state.strainProgress * 100)}%`;
 
   renderMilestoneNarration();
-  renderAnatomyCanvasOnly();
   const stretch = STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0];
   drawTissueMicroscope(ui.microscopeCanvas, pal, {
     stretch,
@@ -529,17 +492,18 @@ ui.daysSelect.addEventListener('change', () => {
 
 ui.scenario.addEventListener('change', () => {
   state.activeStretchId = ui.scenario.value;
-  state.selectedPinIndex = 0;
   rebuildSimulation();
   syncControls();
   renderAll();
 });
 
-ui.strainSlider.addEventListener('input', () => {
-  state.strainProgress = Number(ui.strainSlider.value);
-  ui.strainOut.textContent = `${Math.round(state.strainProgress * 100)}%`;
-  renderAnatomyInspector();
-  renderAnatomyCanvasOnly();
+ui.animToggleBtn?.addEventListener('click', () => {
+  state.animating = !state.animating;
+  syncControls();
+  if (state.animating) {
+    state.lastAnimRaf = performance.now();
+    requestAnimationFrame(tickAnatomyLoop);
+  }
 });
 
 ui.toggleInSessionBtn.addEventListener('click', () => {
@@ -572,48 +536,14 @@ ui.timeScrubber.addEventListener('input', () => {
   const dt = state.ws.t[1] - state.ws.t[0] || 0.2;
   state.stepIdx = Math.max(0, Math.min(state.ws.n - 1, Math.round(t / dt)));
   ui.timeOut.textContent = `${state.ws.t[state.stepIdx].toFixed(1)} s`;
-  state.strainProgress = Math.min(1, state.ws.strain[state.stepIdx] / Math.max(0.05, (STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0]).mechanics.targetStrain));
-  ui.strainSlider.value = String(state.strainProgress.toFixed(2));
-  ui.strainOut.textContent = `${Math.round(state.strainProgress * 100)}%`;
   renderAll();
-});
-
-// Click/tap on either a Callout Pill in the Dissection Plate OR a Node in the Body Map
-ui.anatomyCanvas.addEventListener('click', (e) => {
-  const rect = ui.anatomyCanvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
-
-  // 1. Check dissection callout pills & anchors first
-  for (const pin of state.calloutPins) {
-    const inBox = x >= pin.rx && x <= pin.rx + pin.rw && y >= pin.ry && y <= pin.ry + pin.rh;
-    const inDot = Math.hypot(x - pin.ax, y - pin.ay) <= 10;
-    if (inBox || inDot) {
-      state.selectedPinIndex = pin.index;
-      renderAnatomyCanvasOnly();
-      return;
-    }
-  }
-
-  // 2. Check whole-body map stretch nodes
-  for (const h of state.bodyHotspots) {
-    if (Math.hypot(x - h.x, y - h.y) <= h.r) {
-      state.activeStretchId = h.id;
-      state.selectedPinIndex = 0;
-      ui.scenario.value = h.id;
-      rebuildSimulation();
-      syncControls();
-      renderAll();
-      return;
-    }
-  }
 });
 
 // Click/drag on the Hold Curves canvas to scrub time directly
 ui.curvesCanvas.addEventListener('pointerdown', (e) => {
   const scrubFromEvent = (ev) => {
     const rect = ui.curvesCanvas.getBoundingClientRect();
-    const u = Math.max(0, Math.min(1, (ev.clientX - rect.left - 44) / Math.max(40, rect.width - 60)));
+    const u = Math.max(0, Math.min(1, (ev.clientX - rect.left - 36) / Math.max(40, rect.width - 50)));
     const tMax = state.ws.t[state.ws.n - 1] || 55;
     const t = u * tMax;
     const dt = state.ws.t[1] - state.ws.t[0] || 0.2;
@@ -649,11 +579,16 @@ function start() {
   rebuildSimulation();
   syncControls();
   renderAll();
+  if (state.animating) {
+    state.lastAnimRaf = performance.now();
+    requestAnimationFrame(tickAnatomyLoop);
+  }
 }
 
 function advance(stops = 1) {
   const stepJump = Math.max(1, Number(stops) || 1);
   state.stepIdx = Math.min(state.ws.n - 1, state.stepIdx + stepJump);
+  state.cycleSec = (state.cycleSec + stepJump * 0.4) % 10.0;
   ui.timeScrubber.value = String(state.ws.t[state.stepIdx]);
   ui.timeOut.textContent = `${state.ws.t[state.stepIdx].toFixed(1)} s`;
   renderAll();
