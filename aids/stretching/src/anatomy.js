@@ -925,3 +925,233 @@ export const REFERENCES = [
     finding: 'Modelled longitudinal sarcomerogenesis: chronic overstretch beyond the physiological sarcomere threshold triggers serial addition of sarcomeres so resting length increases while keeping optimal actin–myosin overlap.',
   },
 ];
+
+// Detailed multi-tissue breakdown per stretch (bones, cartilage/discs/bursae,
+// ligaments, tendons/aponeuroses, and peripheral nerves).
+export const TISSUE_ATLAS = {
+  iliopsoas: {
+    bones: [
+      { name: 'T12–L5 lumbar vertebrae', landmarks: 'Lateral vertebral bodies, transverse processes, facet joints', role: 'Proximal bony anchor of psoas major; pulled into anterior shear & hyperlordosis when psoas is short.' },
+      { name: 'Ilium & pelvic brim', landmarks: 'Iliac fossa, ASIS, AIIS, iliopectineal eminence', role: 'Origin of iliacus and rectus femoris; serves as the pulley over which the iliopsoas tendon bends.' },
+      { name: 'Proximal femur & patella', landmarks: 'Lesser trochanter, greater trochanter, femoral neck, patellar base', role: 'Distal insertion lever of iliopsoas (lesser trochanter) and rectus femoris (via patella).' },
+    ],
+    cartilage: [
+      { name: 'L1–S1 intervertebral discs', kind: 'Fibrocartilage annulus fibrosus & nucleus pulposus', role: 'Psoas major originates directly from the anterolateral lumbar discs; lengthening psoas drops L4–L5 disc compression by ~145 N.' },
+      { name: 'Acetabular labrum & hyaline cartilage', kind: 'Fibrocartilage socket rim & lunate hyaline cartilage', role: 'Deepens the acetabulum and seals synovial fluid pressure during hip extension.' },
+      { name: 'Iliopectineal (psoas) bursa', kind: 'Synovial bursa (largest around the hip)', role: 'Reduces friction between the deep surface of the iliopsoas tendon and the iliopectineal eminence of the pelvis.' },
+    ],
+    ligaments: [
+      { name: 'Iliofemoral ligament (Y-ligament of Bigelow)', attachments: 'AIIS & acetabular rim → intertrochanteric line of femur', role: 'Spiral anterior hip capsule ligament that tautens in hip extension to prevent anterior femoral head translation.' },
+      { name: 'Pubofemoral & inguinal ligaments', attachments: 'Superior pubic ramus → femoral neck; ASIS → pubic tubercle', role: 'Reinforce the anteroinferior capsule and roof of the muscular lacuna over iliopsoas.' },
+      { name: 'Anterior longitudinal ligament (ALL)', attachments: 'Anterior bodies of T12–S1', role: 'Checks excessive lumbar extension alongside posterior pelvic tilt.' },
+    ],
+    tendons: [
+      { name: 'Common iliopsoas tendon', junction: 'Psoas major + medial iliacus fascicles → lesser trochanter', role: 'Stores and releases series elastic energy; undergoes ~60% viscoelastic stress relaxation within 30 s.' },
+      { name: 'Rectus femoris direct & reflected tendons', junction: 'AIIS (direct) + supra-acetabular groove (reflected) → quadriceps tendon', role: 'Biarticular proximal tendon complex tensioned simultaneously when the back knee is flexed.' },
+    ],
+    nerves: [
+      { name: 'Femoral nerve (L2–L4)', roots: 'Posterior divisions of L2, L3, L4 ventral rami', role: 'Forms inside the substance of psoas major, emerges at its lateral border, and passes under the inguinal ligament to innervate iliacus and quadriceps.' },
+      { name: 'Lumbar plexus & L1–L3 direct branches', roots: 'Ventral rami of L1–L3 (genitofemoral, iliohypogastric)', role: 'Supply proprioceptive Ia/Ib fibers to psoas major and traverse its anterior/lateral belly.' },
+    ],
+  },
+  'pec-minor': {
+    bones: [
+      { name: 'Scapula', landmarks: 'Coracoid process (medial border), acromion, glenoid cavity', role: 'Coracoid process acts as an anterior crowbar: upward/backward traction during the stretch tilts the scapula posteriorly.' },
+      { name: 'Ribs 1–6 & sternum', landmarks: 'Anterior shafts of ribs 3–5, manubrium, sternal body', role: 'Thoracic anchor for pectoralis minor (ribs 3–5) and sternocostal pectoralis major (ribs 1–6).' },
+      { name: 'Clavicle & proximal humerus', landmarks: 'Medial clavicle, intertubercular (bicipital) sulcus lateral lip', role: 'Humeral abduction and external rotation draw the bicipital groove away from the sternum.' },
+    ],
+    cartilage: [
+      { name: 'Costal cartilages 1–6', kind: 'Hyaline cartilage bars at costochondral & sternocostal joints', role: 'Provide elastic torsion and pump-handle rib elevation as the anterior chest wall opens.' },
+      { name: 'Glenoid labrum & articular cartilage', kind: 'Fibrocartilage rim & humeral head hyaline cartilage', role: 'Centers the humeral head during horizontal abduction and external rotation.' },
+      { name: 'Subacromial–subdeltoid bursa', kind: 'Synovial gliding sac beneath the acromion', role: 'Posterior scapular tilt opens the subacromial space by 2–3 mm, decompressing this bursa and the supraspinatus tendon.' },
+    ],
+    ligaments: [
+      { name: 'Coracoacromial & coracoclavicular ligaments', attachments: 'Coracoid → acromion; coracoid → clavicle (trapezoid & conoid)', role: 'Couple scapular posterior tilt to clavicular upward rotation.' },
+      { name: 'Anterior glenohumeral ligaments (MGHL & IGHL)', attachments: 'Anterior glenoid labrum → anatomical neck of humerus', role: 'Uncoil their collagen crimp under gentle doorway external rotation.' },
+    ],
+    tendons: [
+      { name: 'Pectoralis minor coracoid tendon', junction: 'Three costal slips (ribs 3–5) → medial coracoid process', role: 'Primary passive tether responsible for rounded-shoulder scapular protraction.' },
+      { name: 'Bilaminar pectoralis major tendon', junction: 'Clavicular + sternocostal laminations → lateral lip of bicipital groove', role: 'Twists 90° before insertion; elbow height (90° vs 115°) shifts tension between its laminations.' },
+    ],
+    nerves: [
+      { name: 'Medial & lateral pectoral nerves (C5–T1)', roots: 'Medial (C8–T1) and lateral (C5–C7) cords of brachial plexus', role: 'Pierce the clavipectoral fascia and pectoralis minor to supply motor and spindle fibers.' },
+      { name: 'Brachial plexus cords & axillary neurovascular bundle', roots: 'C5–T1 cords in the retropectoral minor space', role: 'Pass directly beneath the coracoid process and pectoralis minor tendon; relieved of thoracic-outlet compression.' },
+    ],
+  },
+  'upper-trap-levator': {
+    bones: [
+      { name: 'Occipital bone & cervical vertebrae C1–C7', landmarks: 'Superior nuchal line, EOP, C1–C4 transverse process posterior tubercles', role: 'Proximal cranial and cervical suspension anchors for upper trapezius and levator scapulae.' },
+      { name: 'Scapula & clavicle', landmarks: 'Superior medial angle of scapula, spine of scapula, lateral third of clavicle', role: 'Depressing and anchoring the shoulder girdle fixes the distal insertion so neck tilt lengthens the fibers.' },
+      { name: 'First rib', landmarks: 'Scalene tubercle and superior surface of rib 1', role: 'Distal attachment of anterior and middle scalenes.' },
+    ],
+    cartilage: [
+      { name: 'C2–C7 cervical intervertebral discs', kind: 'Fibrocartilage discs with uncinate (Luschka) joints', role: 'Relieved of asymmetric axial compression when hypertonic levator and scalene tone drops.' },
+      { name: 'Acromioclavicular (AC) fibrocartilage disc', kind: 'Intra-articular wedge disc', role: 'Transmits suspensory force between the lateral clavicle and acromion.' },
+    ],
+    ligaments: [
+      { name: 'Ligamentum nuchae', attachments: 'External occipital protuberance → C7 spinous process', role: 'Midline fibroelastic septum serving as both a passive flexion check-rein and medial origin for upper trapezius.' },
+      { name: 'Cervical intertransverse & facet capsular ligaments', attachments: 'Adjacent C1–C7 transverse and articular processes', role: 'Guide coupled lateral flexion and rotation of the cervical segments.' },
+    ],
+    tendons: [
+      { name: 'Levator scapulae C1–C4 tendinous slips', junction: 'Four proximal slips on C1–C4 → superior scapular angle', role: 'Twist 90° as they descend; rotating the nose 35° toward the opposite armpit aligns tension directly along these tendons.' },
+      { name: 'Trapezius clavicular & acromial aponeurosis', junction: 'Descending muscle fibers → lateral clavicle & acromion', role: 'Broad aponeurotic insertion supporting the weight of the upper limb.' },
+    ],
+    nerves: [
+      { name: 'Spinal accessory nerve (CN XI) & C3–C4 plexus', roots: 'Cranial nerve XI (motor) + C3–C4 ventral rami (proprioceptive/pain)', role: 'Course across the posterior triangle of the neck on the deep surface of upper trapezius.' },
+      { name: 'Dorsal scapular nerve (C5) & brachial plexus trunks', roots: 'C5 root piercing middle scalene; C5–T1 trunks in interscalene triangle', role: 'Innervates levator scapulae and rhomboids; scalene relaxation widens the interscalene passage.' },
+    ],
+  },
+  'piriformis-glute': {
+    bones: [
+      { name: 'Sacrum (S1–S5) & ilium', landmarks: 'Anterior sacrum (S2–S4), greater sciatic notch, auricular SI surface', role: 'Proximal pelvic origin of piriformis; sacral rotation is coupled to piriformis tension.' },
+      { name: 'Ischium', landmarks: 'Ischial spine, lesser sciatic notch, ischial tuberosity', role: 'Origin of superior/inferior gemelli and pulley for the obturator internus tendon.' },
+      { name: 'Proximal femur', landmarks: 'Superior border of greater trochanter, trochanteric fossa, femoral neck', role: 'Distal insertion lever rotated during the supine Figure-4 stretch.' },
+    ],
+    cartilage: [
+      { name: 'Sacroiliac (SI) joint auricular cartilage', kind: 'Hyaline (sacral side) & fibrocartilage (iliac side)', role: 'Piriformis bridges directly across the SI joint; releasing it drops unilateral sacral shear by ~30%.' },
+      { name: 'Posterior acetabular labrum & hip cartilage', kind: 'Fibrocartilage rim & femoral head hyaline cartilage', role: 'Supports posterior femoral head glide during combined hip flexion and external rotation.' },
+      { name: 'Trochanteric & piriformis bursae', kind: 'Synovial subtendinous bursae at greater trochanter', role: 'Prevent friction between the gluteal/piriformis tendons and the greater trochanter.' },
+    ],
+    ligaments: [
+      { name: 'Sacrotuberous & sacrospinous ligaments', attachments: 'Sacrum → ischial tuberosity & ischial spine', role: 'Convert the sciatic notches into the greater and lesser sciatic foramina; piriformis partially originates from the sacrotuberous ligament.' },
+      { name: 'Ischiofemoral ligament', attachments: 'Ischial body below acetabulum → superomedial femoral neck', role: 'Spiral posterior hip capsule band that tautens and uncoils during Figure-4 flexion + external rotation.' },
+    ],
+    tendons: [
+      { name: 'Piriformis rounded tendon', junction: 'Muscle belly in greater sciatic foramen → superior tip of greater trochanter', role: 'Often blends with the conjoint tendon of obturator internus and gemelli before insertion.' },
+      { name: 'Obturator internus & gemelli (triceps coxae) tendon', junction: 'Obturator membrane → lesser sciatic notch pulley → trochanteric fossa', role: 'Makes a 90° turn around the ischial grooved cartilage like a rope over a pulley.' },
+    ],
+    nerves: [
+      { name: 'Sciatic nerve (L4–S3)', roots: 'Tibial & common fibular divisions from lumbosacral plexus', role: 'Exits the pelvis through the infrapiriformis foramen immediately beneath piriformis (or pierces it in ~15% of people).' },
+      { name: 'Nerve to piriformis (S1–S2) & superior/inferior gluteal nerves', roots: 'Sacral plexus dorsal divisions (L4–S2)', role: 'Exit through the suprapiriformis and infrapiriformis foramina to supply the gluteal cuff.' },
+    ],
+  },
+  'supine-hamstring': {
+    bones: [
+      { name: 'Ischium & pelvis', landmarks: 'Ischial tuberosity (inferomedial & superolateral facets)', role: 'Proximal bony anchor of all three biarticular hamstring muscles; kept neutral on the floor in the supine stretch.' },
+      { name: 'Femur', landmarks: 'Linea aspera lateral lip, supracondylar lines, medial & lateral condyles', role: 'Origin of the short head of biceps femoris and long bony lever of the thigh.' },
+      { name: 'Proximal tibia & fibula', landmarks: 'Head of fibula (lateral), pes anserinus & posterior medial tibial condyle', role: 'Distal crural insertions that frame the popliteal fossa.' },
+    ],
+    cartilage: [
+      { name: 'Medial & lateral knee menisci', kind: 'Crescentic fibrocartilage wedges on tibial plateau', role: 'Semimembranosus sends a direct capsular expansion to retract the posterior horn of the medial meniscus during knee motion.' },
+      { name: 'Ischiogluteal & pes anserinus bursae', kind: 'Synovial bursae at origin and medial tibial insertion', role: 'Cushion the conjoint hamstring origin on the ischial tuberosity and the semitendinosus tendon at the tibia.' },
+      { name: 'L4–S1 lumbar intervertebral discs', kind: 'Annulus fibrosus & nucleus pulposus', role: 'Protected from flexion shear because the floor supports the pelvis while the hamstring lengthens.' },
+    ],
+    ligaments: [
+      { name: 'Sacrotuberous ligament', attachments: 'Sacrum & coccyx → ischial tuberosity', role: 'Structurally continuous with the superficial collagen fibers of the long head of biceps femoris tendon.' },
+      { name: 'Oblique popliteal & fibular collateral ligaments', attachments: 'Semimembranosus expansion → posterior knee capsule; lateral epicondyle → fibular head', role: 'Stabilize the posterior and lateral knee joint line.' },
+    ],
+    tendons: [
+      { name: 'Proximal conjoint hamstring tendon', junction: 'Long head of biceps femoris + semitendinosus → ischial tuberosity', role: 'Thick proximal aponeurosis where slow 30 s holds relax series elastic creep.' },
+      { name: 'Semitendinosus cord tendon & semimembranosus membrane', junction: 'Distal tendons → pes anserinus & medial tibial condyle', role: 'Long distal tendons that bound the superomedial popliteal fossa.' },
+    ],
+    nerves: [
+      { name: 'Sciatic nerve bifurcating into tibial & common fibular nerves', roots: 'L4–S3 lumbosacral plexus', role: 'Descends deep to biceps femoris and splits at the popliteal apex; keeping a 5° soft knee bend stretches the muscle bellies without over-tensioning the nerve.' },
+    ],
+  },
+  'suboccipital-thoracic': {
+    bones: [
+      { name: 'Occipital bone (C0)', landmarks: 'Inferior nuchal line, occipital condyles, foramen magnum', role: 'Cranial roof of the suboccipital triangle; nods into flexion during the chin tuck.' },
+      { name: 'Atlas (C1) & Axis (C2)', landmarks: 'C1 posterior tubercle & transverse process, C2 bifid spinous process & dens', role: 'Upper cervical bony ring and pivot that carry 50% of head flexion/extension and rotation.' },
+      { name: 'Upper thoracic vertebrae T1–T6 & ribs 1–6', landmarks: 'Spinous/transverse processes, costovertebral & costotransverse facets', role: 'Extending T1–T6 over a support brings the C7 base back underneath the cranium.' },
+    ],
+    cartilage: [
+      { name: 'Atlanto-occipital & atlanto-axial joint cartilage', kind: 'Hyaline condylar and odontoid facet cartilage', role: 'Allows smooth nodding glide of the occipital condyles on C1.' },
+      { name: 'Costovertebral & upper thoracic discs (T1–T6)', kind: 'Fibrocartilage discs & synovial rib-head joints', role: 'Provide thoracic extension and pump-handle rib elevation.' },
+    ],
+    ligaments: [
+      { name: 'Myodural bridge & posterior atlanto-occipital membrane', attachments: 'Rectus capitis posterior minor fascia → C0–C1 membrane → spinal dura mater', role: 'Direct anatomical bridge to the pain-sensitive dura mater; releasing suboccipital hypertonicity relieves dural traction.' },
+      { name: 'Transverse ligament of atlas & alar ligaments', attachments: 'C1 lateral masses behind dens; dens → occipital condyles', role: 'Primary passive stabilizers of the craniocervical junction.' },
+    ],
+    tendons: [
+      { name: 'Suboccipital insertion tendons', junction: 'Rectus capitis posterior major/minor & obliquus capitis superior → inferior nuchal line', role: 'Extremely dense in Golgi tendon organs and ~200 muscle spindles/g serving the vestibulocollic reflex.' },
+    ],
+    nerves: [
+      { name: 'Suboccipital nerve (dorsal ramus of C1)', roots: 'C1 spinal nerve exiting above posterior arch of atlas alongside vertebral artery', role: 'Motor nerve to all four muscles of the suboccipital triangle.' },
+      { name: 'Greater occipital nerve (dorsal ramus of C2)', roots: 'C2 ramus looping beneath obliquus capitis inferior and piercing semispinalis capitis', role: 'Sensory nerve to the posterior scalp; decompression relieves occipital-to-frontal tension headaches.' },
+    ],
+  },
+  'calf-soleus': {
+    bones: [
+      { name: 'Distal femur, tibia & fibula', landmarks: 'Posterior femoral condyles, soleal line of tibia, medial & lateral malleoli', role: 'Proximal origins of gastrocnemius (femoral condyles) and soleus (tibia/fibula) plus the ankle mortise.' },
+      { name: 'Talus & calcaneus', landmarks: 'Talar trochlear dome, posterior calcaneal tuberosity, sustentaculum tali', role: 'Talar dome glides posteriorly in the mortise during dorsiflexion while calcaneus acts as the Achilles lever arm.' },
+    ],
+    cartilage: [
+      { name: 'Talocrural (ankle) dome hyaline cartilage', kind: 'Load-bearing hyaline cartilage on talar trochlea & tibial plafond', role: 'Wider anteriorly than posteriorly; wedges snugly into the malleolar mortise during dorsiflexion.' },
+      { name: 'Retrocalcaneal & subcutaneous calcaneal bursae', kind: 'Synovial bursa between anterior Achilles tendon and superior calcaneus', role: 'Prevents compressive impingement of the distal Achilles insertion at high dorsiflexion angles.' },
+    ],
+    ligaments: [
+      { name: 'Plantar aponeurosis (fascia)', attachments: 'Medial tubercle of calcaneal tuberosity → plantar plates of digits 1–5', role: 'Collagen fibers are continuous around the calcaneal periosteum with the paratenon of the Achilles tendon.' },
+      { name: 'Deltoid (medial) & talofibular (lateral) ligaments', attachments: 'Malleoli → talus, calcaneus, and navicular', role: 'Guide pure sagittal talocrural roll-and-glide when the foot points straight ahead.' },
+    ],
+    tendons: [
+      { name: 'Calcaneal (Achilles) tendon & twisted subtendons', junction: 'Medial/lateral gastrocnemius + soleus aponeuroses → calcaneal tuberosity', role: 'Fascicles spiral ~45–90° as they descend; inter-subtendon hyaluronan shear allows independent gastroc vs soleus sliding.' },
+    ],
+    nerves: [
+      { name: 'Tibial nerve (S1–S2) & medial/lateral plantar branches', roots: 'Sciatic tibial division passing beneath the tendinous arch of soleus and through the tarsal tunnel', role: 'Supplies triceps surae and passes behind the medial malleolus under the flexor retinaculum.' },
+    ],
+  },
+  'lat-ql-sidebend': {
+    bones: [
+      { name: 'Thoracolumbar spine (T7–L5) & 12th rib', landmarks: 'Spinous processes T7–L5, L1–L4 transverse processes, inferior border of rib 12', role: 'Medial and superior anchors of latissimus dorsi and quadratus lumborum.' },
+      { name: 'Pelvis (posterior iliac crest & sacrum)', landmarks: 'External lip of iliac crest, iliolumbar tubercle, median sacral crest', role: 'Inferior pelvic anchor that drops away during the overhead lateral side-bend.' },
+      { name: 'Proximal humerus & inferior angle of scapula', landmarks: 'Floor of the intertubercular sulcus of the humerus', role: 'Overhead arm traction pulls the humeral insertion superiorly, lengthening the entire humeropelvic sling.' },
+    ],
+    cartilage: [
+      { name: 'L1–L5 lumbar intervertebral discs', kind: 'Fibrocartilage annulus & nucleus pulposus', role: 'Side-bending opens the lateral intervertebral foramina and relieves unilateral disc wedging.' },
+      { name: 'T11–T12 costovertebral joint cartilage', kind: 'Synovial rib-head cartilage of floating ribs', role: 'Permits lateral bucket-handle expansion of the lower ribcage during deep inhalation in the stretch.' },
+    ],
+    ligaments: [
+      { name: 'Iliolumbar ligament', attachments: 'Transverse processes of L4–L5 → posterior iliac crest', role: 'Primary ligamentous restraint stabilizing L5 on the sacrum and ilium; shares fascial continuity with deep QL.' },
+    ],
+    tendons: [
+      { name: 'Thoracolumbar fascia (posterior & middle layers)', junction: 'Diamond-shaped aponeurosis spanning T7–S3 and iliac crests', role: 'Giant collagenous force-transfer hub linking latissimus dorsi to the contralateral gluteus maximus and deep abdominal wall.' },
+      { name: 'Latissimus dorsi twisted ribbon tendon', junction: 'Spirals 180° around teres major → intertubercular groove of humerus', role: 'Lowest thoracolumbar fibers insert highest on the humerus, maximizing stretch during overhead reach.' },
+    ],
+    nerves: [
+      { name: 'Thoracodorsal nerve (C6–C8)', roots: 'Posterior cord of brachial plexus', role: 'Descends along the posterior axillary wall to innervate latissimus dorsi.' },
+      { name: 'Subcostal (T12), iliohypogastric & ilioinguinal (L1) nerves', roots: 'Ventral rami of T12–L4', role: 'Cross directly in front of quadratus lumborum inside the anterior thoracolumbar fascial layer.' },
+    ],
+  },
+  'hip-90-90-adductor': {
+    bones: [
+      { name: 'Pubis, ischium & acetabulum', landmarks: 'Pubic body, inferior pubic ramus, ischial ramus, ischial tuberosity', role: 'Medial pelvic origin arch of the adductor group surrounding the obturator foramen.' },
+      { name: 'Femur & proximal medial tibia', landmarks: 'Pectineal line, linea aspera, adductor tubercle, tibial pes anserinus', role: 'Distal insertion line spanning the entire length of the femur down to the medial knee.' },
+    ],
+    cartilage: [
+      { name: 'Pubic symphysis fibrocartilage disc', kind: 'Hyaline-coated fibrocartilage wedge between pubic bodies', role: 'Adductor longus and gracilis fibers interlace directly into the anterior symphyseal capsule.' },
+      { name: 'Acetabular labrum & medial knee meniscus', kind: 'Hip socket fibrocartilage rim & tibial plateau meniscus', role: '90/90 rotation restores femoral head glide in the acetabulum so rotational shear is not dumped into the medial meniscus.' },
+    ],
+    ligaments: [
+      { name: 'Pubofemoral ligament & obturator membrane', attachments: 'Pubic ramus → inferomedial hip capsule; obturator foramen sheet', role: 'Checks abduction and external rotation; uncoils gradually during the 90/90 hinge.' },
+      { name: 'Tibial (medial) collateral ligament (MCL)', attachments: 'Medial femoral epicondyle → medial tibia (deep to pes anserinus)', role: 'Protected from valgus strain when gracilis and adductor magnus have normal compliance.' },
+    ],
+    tendons: [
+      { name: 'Adductor magnus tendon & adductor hiatus arch', junction: 'Ischiocondylar fibers → adductor tubercle of medial femur', role: 'Forms a tendinous archway through which the femoral artery and vein pass into the popliteal fossa.' },
+      { name: 'Gracilis pes anserinus tendon', junction: 'Strap belly → proximal medial tibia (with sartorius & semitendinosus)', role: 'Three-tendon "goose foot" insertion stabilizing the medial knee.' },
+    ],
+    nerves: [
+      { name: 'Obturator nerve (L2–L4) & sciatic tibial branch (L4)', roots: 'Anterior & posterior divisions exiting the obturator canal', role: 'Innervates the adductor compartment; dual innervation of adductor magnus reflects its fused adductor + hamstring embryology.' },
+    ],
+  },
+  'wrist-flexor-median': {
+    bones: [
+      { name: 'Distal humerus, radius & ulna', landmarks: 'Medial epicondyle of humerus, ulnar coronoid process, radial shaft & styloid', role: 'Proximal origin of the superficial flexor-pronator group at the medial epicondyle.' },
+      { name: '8 Carpal bones, metacarpals & phalanges', landmarks: 'Scaphoid, lunate, trapezium, pisiform, hook of hamate, middle/distal phalanges', role: 'Form the concave bony floor and walls of the carpal tunnel and the digital lever arms.' },
+    ],
+    cartilage: [
+      { name: 'Radiocarpal cartilage & triangular fibrocartilage complex (TFCC)', kind: 'Articular hyaline cartilage & ulnar-carpal fibrocartilage meniscus', role: 'Cushion axial and extension loads across the wrist joint.' },
+      { name: 'Ulnar & radial tenosynovial bursae (flexor sheaths)', kind: 'Double-walled synovial gliding sheaths inside the carpal tunnel', role: 'Lubricate the 9 digital flexor tendons as they slide 20–30 mm during finger and wrist extension.' },
+    ],
+    ligaments: [
+      { name: 'Transverse carpal ligament (flexor retinaculum)', attachments: 'Scaphoid tubercle & trapezium ridge → pisiform & hook of hamate', role: 'Unyielding fibrous roof converting the carpal arch into the closed carpal tunnel.' },
+      { name: 'Palmar aponeurosis & digital annular pulleys (A1–A5)', attachments: 'Palmaris longus tendon → palmar skin & flexor tendon sheaths', role: 'Prevent bowstringing of the long flexor tendons across the palm and finger joints.' },
+    ],
+    tendons: [
+      { name: 'Common flexor tendon & 9 carpal-tunnel flexor tendons', junction: 'Medial epicondyle origin; 4 FDS + 4 FDP + 1 FPL tendons in carpal tunnel', role: 'Gentle wrist + finger extension uncoils tendon crimp and promotes synovial fluid exchange.' },
+    ],
+    nerves: [
+      { name: 'Median nerve (C6–T1) & anterior interosseous branch', roots: 'Medial & lateral cords of brachial plexus', role: 'Passes between the two heads of pronator teres, beneath the FDS fibrous arch, and directly under the transverse carpal ligament alongside the 9 tendons.' },
+    ],
+  },
+};
+

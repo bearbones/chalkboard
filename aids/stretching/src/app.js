@@ -1,11 +1,12 @@
 // Interactive wiring for the stretching aid.
-// Connects the Micro-Session Builder, Anatomical Atlas & Lever Rig, Live
-// 4-Layer Tissue Microscope (driven by `simulateHoldTrace`), and Diminishing-
-// Returns / Posture-Chain visualisers.
+// Connects the Micro-Session Builder, Multi-Tissue Anatomical Dissection &
+// Lever Rig, Live 4-Layer Tissue Microscope (driven by `simulateHoldTrace`),
+// and Diminishing-Returns / Posture-Chain visualisers.
 
-import { STRETCHES, STRETCH_BY_ID, MICRO_PRESETS, REFERENCES } from './anatomy.js';
+import { STRETCHES, STRETCH_BY_ID, MICRO_PRESETS, REFERENCES, TISSUE_ATLAS } from './anatomy.js';
 import { simulateHoldTrace, holdDurationResponse, evaluateMicroSession, simulateWeeklyHabit } from './model.js';
 import { readPalette, drawAnatomyAndRig, drawTissueMicroscope, drawHoldCurves, drawDoseResponsePlots, drawPostureChain } from './canvas.js';
+import { TISSUE_LAYERS, TISSUE_BADGE } from './diagrams.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,12 +33,18 @@ const ui = {
   strainSlider: $('strainSlider'),
   strainOut: $('strainOut'),
   toggleInSessionBtn: $('toggleInSessionBtn'),
+  layerChips: $('layerChips'),
+  pinDetailBox: $('pinDetailBox'),
   anatTitle: $('anatTitle'),
   anatProblem: $('anatProblem'),
   anatCue: $('anatCue'),
   anatFeel: $('anatFeel'),
   muscleList: $('muscleList'),
-  connectiveList: $('connectiveList'),
+  tendonList: $('tendonList'),
+  ligamentList: $('ligamentList'),
+  boneList: $('boneList'),
+  cartilageList: $('cartilageList'),
+  nerveList: $('nerveList'),
   reliefList: $('reliefList'),
   playHoldBtn: $('playHoldBtn'),
   stepMilestoneBtn: $('stepMilestoneBtn'),
@@ -62,13 +69,16 @@ export const state = {
   sets: 1,
   daysPerWeek: 6,
   mode: 'static',
-  strainProgress: 0.85,
+  strainProgress: 0.82,
+  activeLayer: 'all',
+  selectedPinIndex: 0,
   ws: null,
   milestones: [],
   stepIdx: 140,
   playing: false,
   lastRaf: 0,
   bodyHotspots: [],
+  calloutPins: [],
 };
 
 let pal = readPalette(document.documentElement);
@@ -107,6 +117,7 @@ function buildPresetsAndChips() {
         state.activePresetId = p.id;
         state.selectedIds = [...p.ids];
         state.activeStretchId = p.ids[0];
+        state.selectedPinIndex = 0;
         ui.scenario.value = state.activeStretchId;
         rebuildSimulation();
         syncControls();
@@ -131,6 +142,32 @@ function buildPresetsAndChips() {
       b.append(rankSpan, labelSpan);
       b.addEventListener('click', () => {
         toggleStretchInSession(s.id);
+      });
+      return b;
+    }),
+  );
+
+  ui.layerChips.replaceChildren(
+    ...TISSUE_LAYERS.map((layer) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.layer = layer.id;
+      b.setAttribute('aria-pressed', String(layer.id === state.activeLayer));
+      if (layer.id !== 'all') {
+        const dot = document.createElement('i');
+        dot.className = 'sw-dot';
+        dot.style.background = `var(--${layer.token})`;
+        b.append(dot);
+      }
+      const txt = document.createElement('span');
+      txt.textContent = layer.label;
+      b.append(txt);
+      b.addEventListener('click', () => {
+        state.activeLayer = layer.id;
+        state.selectedPinIndex = 0;
+        syncControls();
+        renderAll();
       });
       return b;
     }),
@@ -163,6 +200,7 @@ function toggleStretchInSession(id) {
     state.selectedIds = [...state.selectedIds, id];
   }
   state.activeStretchId = id;
+  state.selectedPinIndex = 0;
   ui.scenario.value = id;
   rebuildSimulation();
   syncControls();
@@ -203,6 +241,9 @@ function syncControls() {
   }
   for (const b of ui.stretchChips.querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(state.selectedIds.includes(b.dataset.id)));
+  }
+  for (const b of ui.layerChips.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.layer === state.activeLayer));
   }
   const inSess = state.selectedIds.includes(state.activeStretchId);
   ui.toggleInSessionBtn.textContent = inSess ? '✓ In micro-session' : '+ Add to micro-session';
@@ -256,6 +297,8 @@ function renderMicroSummary() {
 
 function renderAnatomyInspector() {
   const s = STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0];
+  const atlas = TISSUE_ATLAS[s.id] || TISSUE_ATLAS.iliopsoas;
+
   ui.anatTitle.textContent = `#${s.priorityRank} · ${s.name}`;
   ui.anatProblem.textContent = s.postureProblem;
   ui.anatCue.innerHTML = `<b>Biomechanical cue:</b> ${s.howToCue}`;
@@ -279,10 +322,42 @@ function renderAnatomyInspector() {
     }),
   );
 
-  ui.connectiveList.replaceChildren(
-    ...s.connectiveStructures.map((c) => {
+  ui.tendonList.replaceChildren(
+    ...atlas.tendons.map((t) => {
       const li = document.createElement('li');
-      li.innerHTML = `<b>${c.name}:</b> ${c.role}`;
+      li.innerHTML = `<b>${t.name}</b> <span class="muted">(${t.junction})</span><br>${t.role}`;
+      return li;
+    }),
+  );
+
+  ui.ligamentList.replaceChildren(
+    ...atlas.ligaments.map((l) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<b>${l.name}</b> <span class="muted">(${l.attachments})</span><br>${l.role}`;
+      return li;
+    }),
+  );
+
+  ui.boneList.replaceChildren(
+    ...atlas.bones.map((b) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<b>${b.name}</b> <span class="muted">[${b.landmarks}]</span><br>${b.role}`;
+      return li;
+    }),
+  );
+
+  ui.cartilageList.replaceChildren(
+    ...atlas.cartilage.map((c) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<b>${c.name}</b> <span class="muted">(${c.kind})</span><br>${c.role}`;
+      return li;
+    }),
+  );
+
+  ui.nerveList.replaceChildren(
+    ...atlas.nerves.map((n) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<b>${n.name}</b> <span class="muted">[${n.roots}]</span><br>${n.role}`;
       return li;
     }),
   );
@@ -294,6 +369,17 @@ function renderAnatomyInspector() {
       return li;
     }),
   );
+}
+
+function renderPinDetailBox() {
+  const pins = state.calloutPins || [];
+  if (!pins.length) {
+    ui.pinDetailBox.textContent = 'Tap or hover any callout label on the dissection diagram to inspect its tissue layer and role.';
+    return;
+  }
+  const activePin = pins.find((p) => p.index === state.selectedPinIndex) || pins[0];
+  const badge = TISSUE_BADGE[activePin.kind] || TISSUE_BADGE.bone;
+  ui.pinDetailBox.innerHTML = `<b>[${badge.tag}] ${activePin.label}:</b> ${activePin.detail} <span class="muted">(tap any callout pill on the dissection plate to inspect another structure)</span>`;
 }
 
 function renderMilestoneNarration() {
@@ -311,19 +397,28 @@ function renderMilestoneNarration() {
   }
 }
 
+function renderAnatomyCanvasOnly() {
+  const stretch = STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0];
+  const { bodyHotspots, calloutPins } = drawAnatomyAndRig(ui.anatomyCanvas, pal, {
+    stretch,
+    selectedIds: state.selectedIds,
+    strainProgress: state.strainProgress,
+    activeLayer: state.activeLayer,
+    selectedPinIndex: state.selectedPinIndex,
+  });
+  state.bodyHotspots = bodyHotspots;
+  state.calloutPins = calloutPins;
+  renderPinDetailBox();
+}
+
 function renderAll() {
   pal = readPalette(document.documentElement);
   const evalRes = renderMicroSummary();
   renderAnatomyInspector();
   renderMilestoneNarration();
+  renderAnatomyCanvasOnly();
 
   const stretch = STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0];
-  state.bodyHotspots = drawAnatomyAndRig(ui.anatomyCanvas, pal, {
-    stretch,
-    selectedIds: state.selectedIds,
-    strainProgress: state.strainProgress,
-  });
-
   if (state.ws) {
     drawTissueMicroscope(ui.microscopeCanvas, pal, {
       stretch,
@@ -372,7 +467,6 @@ function tickPlay(now) {
   if (!state.playing) return;
   const dtReal = Math.min(0.1, (now - state.lastRaf) / 1000);
   state.lastRaf = now;
-  // Advance simulation clock at 4x real time so a 55 s trace plays in ~14 s
   const curT = state.ws.t[state.stepIdx] + dtReal * 4.0;
   const dtSim = state.ws.t[1] - state.ws.t[0] || 0.2;
   state.stepIdx = Math.min(state.ws.n - 1, Math.round(curT / dtSim));
@@ -383,12 +477,8 @@ function tickPlay(now) {
   ui.strainOut.textContent = `${Math.round(state.strainProgress * 100)}%`;
 
   renderMilestoneNarration();
+  renderAnatomyCanvasOnly();
   const stretch = STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0];
-  state.bodyHotspots = drawAnatomyAndRig(ui.anatomyCanvas, pal, {
-    stretch,
-    selectedIds: state.selectedIds,
-    strainProgress: state.strainProgress,
-  });
   drawTissueMicroscope(ui.microscopeCanvas, pal, {
     stretch,
     ws: state.ws,
@@ -439,6 +529,7 @@ ui.daysSelect.addEventListener('change', () => {
 
 ui.scenario.addEventListener('change', () => {
   state.activeStretchId = ui.scenario.value;
+  state.selectedPinIndex = 0;
   rebuildSimulation();
   syncControls();
   renderAll();
@@ -448,12 +539,7 @@ ui.strainSlider.addEventListener('input', () => {
   state.strainProgress = Number(ui.strainSlider.value);
   ui.strainOut.textContent = `${Math.round(state.strainProgress * 100)}%`;
   renderAnatomyInspector();
-  const stretch = STRETCH_BY_ID[state.activeStretchId] || STRETCHES[0];
-  state.bodyHotspots = drawAnatomyAndRig(ui.anatomyCanvas, pal, {
-    stretch,
-    selectedIds: state.selectedIds,
-    strainProgress: state.strainProgress,
-  });
+  renderAnatomyCanvasOnly();
 });
 
 ui.toggleInSessionBtn.addEventListener('click', () => {
@@ -492,19 +578,33 @@ ui.timeScrubber.addEventListener('input', () => {
   renderAll();
 });
 
-// Click/tap on the Whole-Body Anatomical Map to select a stretch node
+// Click/tap on either a Callout Pill in the Dissection Plate OR a Node in the Body Map
 ui.anatomyCanvas.addEventListener('click', (e) => {
   const rect = ui.anatomyCanvas.getBoundingClientRect();
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
+
+  // 1. Check dissection callout pills & anchors first
+  for (const pin of state.calloutPins) {
+    const inBox = x >= pin.rx && x <= pin.rx + pin.rw && y >= pin.ry && y <= pin.ry + pin.rh;
+    const inDot = Math.hypot(x - pin.ax, y - pin.ay) <= 10;
+    if (inBox || inDot) {
+      state.selectedPinIndex = pin.index;
+      renderAnatomyCanvasOnly();
+      return;
+    }
+  }
+
+  // 2. Check whole-body map stretch nodes
   for (const h of state.bodyHotspots) {
     if (Math.hypot(x - h.x, y - h.y) <= h.r) {
       state.activeStretchId = h.id;
+      state.selectedPinIndex = 0;
       ui.scenario.value = h.id;
       rebuildSimulation();
       syncControls();
       renderAll();
-      break;
+      return;
     }
   }
 });

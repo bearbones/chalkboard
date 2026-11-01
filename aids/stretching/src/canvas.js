@@ -3,8 +3,8 @@
 // (whiteboard + markers) and dark (slate chalkboard + chalk) themes stay in
 // lockstep without hard-coded colour literals.
 
-import { STRETCHES } from './anatomy.js';
 import { holdDurationResponse, repetitiveSetsResponse } from './model.js';
+import { drawDetailedWholeBodyMap, drawRegionalDissection } from './diagrams.js';
 
 export const PALETTE_KEYS = [
   'bg', 'surface', 'board', 'ink', 'muted', 'line', 'grid',
@@ -57,364 +57,36 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// ---- 1. Whole-Body Anatomical Map + Zoomed Joint/Fiber Rig --------------------
-export function drawAnatomyAndRig(canvas, pal, { stretch, selectedIds = [], strainProgress = 0.75 }) {
-  const { ctx, w, h } = sizeCanvas(canvas, wHint(canvas) < 560 ? 0.82 : 1.75, 340, 540);
+// ---- 1. Whole-Body Musculoskeletal Map + Regional Multi-Tissue Dissection ----
+export function drawAnatomyAndRig(
+  canvas,
+  pal,
+  { stretch, selectedIds = [], strainProgress = 0.75, activeLayer = 'all', selectedPinIndex = -1 },
+) {
+  const stacked = wHint(canvas) < 620;
+  const { ctx, w, h } = sizeCanvas(canvas, stacked ? 0.72 : 1.52, stacked ? 560 : 430, 680);
   ctx.fillStyle = pal.board;
   ctx.fillRect(0, 0, w, h);
 
-  const stacked = w < 560;
+  const mapW = Math.floor(w * 0.35);
   const mapArea = stacked
-    ? { x: 10, y: 10, w: w - 20, h: Math.floor(h * 0.48) - 14 }
-    : { x: 12, y: 12, w: Math.floor(w * 0.43) - 16, h: h - 24 };
+    ? { x: 10, y: 10, w: w - 20, h: Math.floor(h * 0.43) - 12 }
+    : { x: 10, y: 10, w: mapW - 14, h: h - 20 };
   const rigArea = stacked
-    ? { x: 10, y: Math.floor(h * 0.48) + 4, w: w - 20, h: h - Math.floor(h * 0.48) - 14 }
-    : { x: Math.floor(w * 0.43) + 6, y: 12, w: w - Math.floor(w * 0.43) - 18, h: h - 24 };
+    ? { x: 10, y: Math.floor(h * 0.43) + 4, w: w - 20, h: h - Math.floor(h * 0.43) - 14 }
+    : { x: mapW + 2, y: 10, w: w - mapW - 12, h: h - 20 };
 
-  const hotspots = drawBodyMapPanel(ctx, pal, mapArea, stretch, selectedIds);
-  drawJointRigPanel(ctx, pal, rigArea, stretch, strainProgress);
-  return hotspots;
+  const bodyHotspots = drawDetailedWholeBodyMap(ctx, pal, mapArea, stretch, selectedIds);
+  const calloutPins = drawRegionalDissection(ctx, pal, rigArea, stretch, {
+    strainProgress,
+    activeLayer,
+    selectedPinIndex,
+  });
+  return { bodyHotspots, calloutPins };
 }
 
 function wHint(canvas) {
   return canvas.parentElement?.clientWidth || 640;
-}
-
-function drawBodyMapPanel(ctx, pal, box, activeStretch, selectedIds) {
-  ctx.save();
-  roundRect(ctx, box.x, box.y, box.w, box.h, 8);
-  ctx.fillStyle = pal.alpha('surface', 0.55);
-  ctx.fill();
-  ctx.strokeStyle = pal.line;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  ctx.fillStyle = pal.muted;
-  ctx.font = '600 12px "Atkinson Hyperlegible", system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('ANATOMICAL TARGET & DOWNSTREAM CHAIN (tap a node)', box.x + 10, box.y + 18);
-
-  const cx = box.x + box.w * 0.5;
-  const topY = box.y + 28;
-  const figH = box.h - 54;
-  const figW = Math.min(box.w * 0.85, figH * 0.65);
-  const px = (nx) => cx + (nx - 0.5) * figW;
-  const py = (ny) => topY + ny * figH;
-
-  // Stylized skeletal axial + appendicular silhouette
-  ctx.strokeStyle = pal.alpha('ink', 0.28);
-  ctx.lineWidth = 2.2;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  // Head & cranium
-  ctx.beginPath();
-  ctx.arc(px(0.5), py(0.09), figH * 0.048, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Spine (C1 -> T12 -> L5 -> Sacrum)
-  ctx.beginPath();
-  ctx.moveTo(px(0.5), py(0.14));
-  ctx.lineTo(px(0.5), py(0.47));
-  ctx.stroke();
-
-  // Ribcage oval
-  ctx.beginPath();
-  ctx.ellipse(px(0.5), py(0.29), figW * 0.14, figH * 0.085, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Clavicles & scapulae
-  ctx.beginPath();
-  ctx.moveTo(px(0.34), py(0.21));
-  ctx.lineTo(px(0.66), py(0.21));
-  ctx.stroke();
-
-  // Pelvis bowl
-  ctx.beginPath();
-  ctx.ellipse(px(0.5), py(0.49), figW * 0.13, figH * 0.045, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Left & right arms
-  for (const sgn of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(px(0.5 + sgn * 0.16), py(0.21));
-    ctx.lineTo(px(0.5 + sgn * 0.20), py(0.36));
-    ctx.lineTo(px(0.5 + sgn * 0.23), py(0.51));
-    ctx.stroke();
-  }
-
-  // Left & right legs (femur -> knee -> tibia -> foot)
-  for (const sgn of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(px(0.5 + sgn * 0.09), py(0.51));
-    ctx.lineTo(px(0.5 + sgn * 0.08), py(0.71));
-    ctx.lineTo(px(0.5 + sgn * 0.08), py(0.90));
-    ctx.lineTo(px(0.5 + sgn * 0.12), py(0.94));
-    ctx.stroke();
-  }
-
-  // Draw dashed relief connectors from activeStretch targetNodes to relievedNodes
-  const t0 = activeStretch.bodyMap.targetNodes[0];
-  for (const rel of activeStretch.bodyMap.relievedNodes) {
-    ctx.save();
-    ctx.strokeStyle = pal.good;
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.moveTo(px(t0.x), py(t0.y));
-    ctx.lineTo(px(rel.x), py(rel.y));
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = pal.alpha('good', 0.22);
-    ctx.beginPath();
-    ctx.arc(px(rel.x), py(rel.y), Math.max(8, rel.r * figH * 0.65), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = pal.good;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = pal.good;
-    ctx.font = '600 11px "Atkinson Hyperlegible", system-ui, sans-serif';
-    ctx.textAlign = rel.x >= 0.5 ? 'left' : 'right';
-    const offX = rel.x >= 0.5 ? 11 : -11;
-    ctx.fillText(`↓ ${rel.label}`, px(rel.x) + offX, py(rel.y) + 4);
-    ctx.restore();
-  }
-
-  // Draw clickable nodes for all stretches so user can tap any anatomical part
-  const hotspots = [];
-  for (const s of STRETCHES) {
-    const node = s.bodyMap.targetNodes[0];
-    const x = px(node.x);
-    const y = py(node.y);
-    const isCurrent = s.id === activeStretch.id;
-    const inSession = selectedIds.includes(s.id);
-    const rad = isCurrent ? 10 : inSession ? 7.5 : 5.5;
-
-    if (isCurrent || inSession) {
-      ctx.fillStyle = pal.alpha(isCurrent ? 'write' : 's1', isCurrent ? 0.28 : 0.18);
-      ctx.beginPath();
-      ctx.arc(x, y, rad + 6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = isCurrent ? pal.write : inSession ? pal.s1 : pal.surface;
-    ctx.strokeStyle = isCurrent ? pal.ink : inSession ? pal.s1 : pal.muted;
-    ctx.lineWidth = isCurrent ? 2.2 : 1.5;
-    ctx.beginPath();
-    ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    if (isCurrent) {
-      ctx.fillStyle = pal.write;
-      ctx.font = '700 11.5px "Atkinson Hyperlegible", system-ui, sans-serif';
-      ctx.textAlign = node.x < 0.48 ? 'right' : 'left';
-      const dx = node.x < 0.48 ? -14 : 14;
-      ctx.fillText(node.label, x + dx, y - 2);
-    }
-
-    hotspots.push({ id: s.id, x, y, r: Math.max(14, rad + 6) });
-  }
-
-  // Legend row at bottom of body map
-  const legY = box.y + box.h - 10;
-  ctx.font = '11px "Atkinson Hyperlegible", system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = pal.write;
-  ctx.fillText('● Active target', box.x + 10, legY);
-  ctx.fillStyle = pal.s1;
-  ctx.fillText('● In micro-session', box.x + 102, legY);
-  ctx.fillStyle = pal.good;
-  ctx.fillText('◌ Unloaded downstream', box.x + 212, legY);
-
-  ctx.restore();
-  return hotspots;
-}
-
-function drawJointRigPanel(ctx, pal, box, stretch, strainProgress) {
-  ctx.save();
-  roundRect(ctx, box.x, box.y, box.w, box.h, 8);
-  ctx.fillStyle = pal.alpha('surface', 0.55);
-  ctx.fill();
-  ctx.strokeStyle = pal.line;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  const rig = stretch.jointRig;
-  const muscle = stretch.primaryMuscles[0];
-  const p = Math.max(0, Math.min(1.15, strainProgress));
-
-  ctx.fillStyle = pal.muted;
-  ctx.font = '600 12px "Atkinson Hyperlegible", system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(`BIOMECHANICAL LEVER: ${rig.jointName.toUpperCase()}`, box.x + 12, box.y + 18);
-
-  const cx = box.x + box.w * rig.pivot[0];
-  const cy = box.y + 18 + (box.h - 58) * rig.pivot[1];
-  const scale = Math.min(box.w, box.h - 48);
-
-  // Proximal anchored bone segment
-  const proxX = box.x + box.w * rig.proximalSeg[1][0];
-  const proxY = box.y + 18 + (box.h - 58) * rig.proximalSeg[1][1];
-
-  // Distal rotating bone segment: interpolate rest -> stretched angle
-  const deg = rig.distalRestAngleDeg + (rig.distalStretchAngleDeg - rig.distalRestAngleDeg) * p;
-  const rad = (deg * Math.PI) / 180;
-  const restRad = (rig.distalRestAngleDeg * Math.PI) / 180;
-  const distLenPx = rig.distalLen * scale;
-  const distX = cx + Math.cos(rad) * distLenPx;
-  const distY = cy + Math.sin(rad) * distLenPx;
-  const ghostX = cx + Math.cos(restRad) * distLenPx;
-  const ghostY = cy + Math.sin(restRad) * distLenPx;
-
-  // Ghost unstretched bone position (dashed)
-  ctx.strokeStyle = pal.alpha('muted', 0.45);
-  ctx.lineWidth = 5;
-  ctx.setLineDash([5, 4]);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(ghostX, ghostY);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Joint capsule sector
-  ctx.fillStyle = pal.alpha('read', 0.14);
-  ctx.strokeStyle = pal.alpha('read', 0.65);
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.arc(cx, cy, 32, (rig.capsuleArcDeg[0] * Math.PI) / 180, (rig.capsuleArcDeg[1] * Math.PI) / 180);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Draw proximal & distal bones
-  ctx.strokeStyle = pal.ink;
-  ctx.lineWidth = 7;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(proxX, proxY);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(distX, distY);
-  ctx.stroke();
-
-  // Joint pivot condyle
-  ctx.fillStyle = pal.board;
-  ctx.strokeStyle = pal.ink;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Origin & insertion coordinates for the muscle-tendon unit
-  const origX = cx + rig.originLocal[0] * scale;
-  const origY = cy + rig.originLocal[1] * scale;
-  const insDist = Math.hypot(rig.insertionLocal[0], rig.insertionLocal[1]) * scale;
-  const insAngleOffset = Math.atan2(rig.insertionLocal[1], rig.insertionLocal[0]);
-  const insX = cx + Math.cos(rad + insAngleOffset * 0.35) * Math.max(28, insDist);
-  const insY = cy + Math.sin(rad + insAngleOffset * 0.35) * Math.max(28, insDist);
-
-  // Draw tendon ends + fusiform muscle belly + collagen crimp waves between (origX,origY) and (insX,insY)
-  const dx = insX - origX;
-  const dy = insY - origY;
-  const L = Math.hypot(dx, dy) || 1;
-  const ux = dx / L;
-  const uy = dy / L;
-  const nx = -uy;
-  const ny = ux;
-
-  const t1x = origX + ux * L * 0.18;
-  const t1y = origY + uy * L * 0.18;
-  const t2x = origX + ux * L * 0.82;
-  const t2y = origY + uy * L * 0.82;
-  const bellyWidth = Math.max(8, 17 * (1 - 0.25 * p));
-
-  // Tendon origins/insertions
-  ctx.strokeStyle = pal.read;
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  ctx.moveTo(origX, origY);
-  ctx.lineTo(t1x, t1y);
-  ctx.moveTo(t2x, t2y);
-  ctx.lineTo(insX, insY);
-  ctx.stroke();
-
-  // Muscle belly envelope
-  const midX = (origX + insX) * 0.5;
-  const midY = (origY + insY) * 0.5;
-  ctx.fillStyle = pal.alpha('write', 0.26);
-  ctx.strokeStyle = pal.write;
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(t1x, t1y);
-  ctx.quadraticCurveTo(midX + nx * bellyWidth, midY + ny * bellyWidth, t2x, t2y);
-  ctx.quadraticCurveTo(midX - nx * bellyWidth, midY - ny * bellyWidth, t1x, t1y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Wavy collagen crimp / striation lines inside belly (straighten as p -> 1)
-  const waviness = Math.max(0.8, (1 - Math.min(1, p * 1.15)) * 6.5);
-  ctx.strokeStyle = pal.alpha('write', 0.85);
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  const steps = 22;
-  for (let k = 0; k <= steps; k++) {
-    const f = k / steps;
-    const bx = t1x + (t2x - t1x) * f;
-    const by = t1y + (t2y - t1y) * f;
-    const wOff = Math.sin(f * Math.PI * 7) * waviness;
-    if (k === 0) ctx.moveTo(bx + nx * wOff, by + ny * wOff);
-    else ctx.lineTo(bx + nx * wOff, by + ny * wOff);
-  }
-  ctx.stroke();
-
-  // Origin & insertion pins
-  for (const [ax, ay, tag] of [
-    [origX, origY, 'Origin'],
-    [insX, insY, 'Insertion'],
-  ]) {
-    ctx.fillStyle = pal.accent;
-    ctx.beginPath();
-    ctx.arc(ax, ay, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = pal.ink;
-    ctx.font = '600 11px "Atkinson Hyperlegible", system-ui, sans-serif';
-    ctx.textAlign = ax < cx ? 'right' : 'left';
-    ctx.fillText(tag, ax + (ax < cx ? -8 : 8), ay + 4);
-  }
-
-  // Bone & nerve labels
-  ctx.fillStyle = pal.muted;
-  ctx.font = '11.5px "Atkinson Hyperlegible", system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(rig.proximalLabel, Math.min(box.x + box.w - 140, Math.max(box.x + 12, proxX - 30)), Math.max(box.y + 34, proxY - 8));
-  ctx.fillStyle = pal.ink;
-  ctx.fillText(rig.distalLabel, Math.min(box.x + box.w - 135, Math.max(box.x + 12, distX - 20)), Math.min(box.y + box.h - 32, distY + 16));
-
-  // Bottom HUD bar inside rig panel
-  const sLen = muscle.restingSarcomereUm + (muscle.stretchedSarcomereUm - muscle.restingSarcomereUm) * p;
-  const crimpPct = Math.round((1 - Math.exp(-(p * stretch.mechanics.targetStrain) / stretch.mechanics.crimpStrain)) * 100);
-  const romDeg = stretch.mechanics.romBaseDeg + stretch.mechanics.romMaxGainDeg * p;
-
-  const hudY = box.y + box.h - 11;
-  ctx.font = '600 11.5px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillStyle = pal.write;
-  ctx.fillText(`Sarcomere: ${sLen.toFixed(2)} µm`, box.x + 12, hudY);
-  ctx.fillStyle = pal.read;
-  ctx.fillText(`Crimp uncoiled: ${crimpPct}%`, box.x + Math.min(165, box.w * 0.36), hudY);
-  ctx.fillStyle = pal.good;
-  ctx.fillText(`Angle: ${romDeg.toFixed(1)}°`, box.x + Math.min(325, box.w * 0.71), hudY);
-
-  ctx.restore();
 }
 
 // ---- 2. 4-Layer Microscopic Tissue, Spindle & Capillary Perfusion View -------

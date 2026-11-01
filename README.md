@@ -200,9 +200,10 @@ Workspaces on the board:
 
 | File | What it holds |
 |---|---|
-| `src/anatomy.js` | Anatomical database for 10 stretches (origins, insertions, nerves, sarcomere bounds, joint lever rigs, downstream relief chains), micro-session presets, and peer-reviewed citations |
+| `src/anatomy.js` | Anatomical database for 10 stretches (`STRETCHES` and `TISSUE_ATLAS`: bones, cartilage/discs/bursae, ligaments, tendons/aponeuroses, muscles, nerves, downstream relief chains), micro-session presets, and peer-reviewed citations |
+| `src/diagrams.js` | Detailed multi-tissue anatomical illustration & articulation engine: whole-body musculoskeletal map and 10 regional dissection plates (`bone`, `cartilage`, `ligament`, `tendon`, `muscle`, `nerve`) with interactive leader-line callouts |
 | `src/model.js` | Pure physiological kernels: `simulateHoldTrace` generator, two-mode Prony viscoelasticity, collagen crimp toe region, hyaluronan shear-thinning, spindle/GTO H-reflex adaptation, eNOS reactive hyperemia, `holdDurationResponse`, `repetitiveSetsResponse`, `evaluateMicroSession`, `solvePostureChain`, and `simulateWeeklyHabit` |
-| `src/canvas.js` | DPR-aware canvas views using CSS palette tokens: whole-body map + zoomed joint/crimp rig, 4-layer tissue microscope, synchronized hold curves, 3-panel dose–response plots, and sagittal posture solver |
+| `src/canvas.js` | DPR-aware canvas views using CSS palette tokens: anatomical map + dissection host, 4-layer tissue microscope, synchronized hold curves, 3-panel dose–response plots, and sagittal posture solver |
 | `src/app.js` | Interactive wiring, milestone playback loop, body-map hit testing, and headless screenshot hook |
 
 #### Simplifications

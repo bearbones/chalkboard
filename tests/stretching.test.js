@@ -5,7 +5,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STRETCHES, STRETCH_BY_ID, MICRO_PRESETS, REFERENCES } from '../aids/stretching/src/anatomy.js';
+import { STRETCHES, STRETCH_BY_ID, MICRO_PRESETS, REFERENCES, TISSUE_ATLAS } from '../aids/stretching/src/anatomy.js';
+import { TISSUE_LAYERS, drawDetailedWholeBodyMap, drawRegionalDissection } from '../aids/stretching/src/diagrams.js';
 import {
   drain,
   crimpUncoilFraction,
@@ -44,6 +45,85 @@ test('anatomical atlas: all 10 stretches have complete muscles, attachments, ner
     assert.ok(p.ids.length >= 1 && p.ids.every((id) => STRETCH_BY_ID[id]), `preset ${p.id} references valid stretches`);
   }
   assert.ok(REFERENCES.length >= 8, 'peer-reviewed references table populated');
+
+  // Verify TISSUE_ATLAS has complete bones, cartilage, ligaments, tendons, and nerves for all 10 stretches
+  for (const s of STRETCHES) {
+    const atlas = TISSUE_ATLAS[s.id];
+    assert.ok(atlas, `${s.id}: TISSUE_ATLAS entry exists`);
+    assert.ok(atlas.bones?.length >= 2, `${s.id}: bones populated`);
+    assert.ok(atlas.cartilage?.length >= 2, `${s.id}: cartilage/discs/bursae populated`);
+    assert.ok(atlas.ligaments?.length >= 1, `${s.id}: ligaments populated`);
+    assert.ok(atlas.tendons?.length >= 1, `${s.id}: tendons/aponeuroses populated`);
+    assert.ok(atlas.nerves?.length >= 1, `${s.id}: nerves populated`);
+  }
+});
+
+test('multi-tissue dissection engine renders all 10 plates and callouts across tissue layers', () => {
+  const noop = () => {};
+  const mockCtx = {
+    save: noop,
+    restore: noop,
+    beginPath: noop,
+    closePath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    quadraticCurveTo: noop,
+    arc: noop,
+    arcTo: noop,
+    ellipse: noop,
+    roundRect: noop,
+    rect: noop,
+    fill: noop,
+    stroke: noop,
+    clip: noop,
+    fillRect: noop,
+    fillText: noop,
+    setLineDash: noop,
+    measureText: (txt) => ({ width: String(txt).length * 6 }),
+  };
+  const mockPal = {
+    bg: '#141b19',
+    surface: '#1b2422',
+    board: '#22302b',
+    ink: '#ecebe2',
+    muted: '#9eaba5',
+    line: '#33423d',
+    grid: '#2c3b36',
+    write: '#ffe270',
+    read: '#7ec8ff',
+    accent: '#ff8fc2',
+    good: '#5fd27a',
+    bad: '#ff7b7b',
+    s1: '#3987e5',
+    s2: '#e67545',
+    s3: '#28bf89',
+    s4: '#998ef0',
+    s5: '#e06a99',
+    alpha: () => 'rgba(128,128,128,0.5)',
+  };
+
+  for (const s of STRETCHES) {
+    const hotspots = drawDetailedWholeBodyMap(mockCtx, mockPal, { x: 0, y: 0, w: 320, h: 420 }, s, ['iliopsoas']);
+    assert.equal(hotspots.length, STRETCHES.length);
+
+    const pinsAll = drawRegionalDissection(mockCtx, mockPal, { x: 0, y: 0, w: 600, h: 420 }, s, {
+      strainProgress: 0.85,
+      activeLayer: 'all',
+    });
+    assert.ok(pinsAll.length >= 6, `${s.id}: dissection plate emits >= 6 multi-tissue callouts`);
+    const kinds = new Set(pinsAll.map((p) => p.kind));
+    assert.ok(kinds.has('muscle') && kinds.has('ligament') && kinds.has('cartilage') && kinds.has('nerve'), `${s.id}: callouts span muscle, ligament, cartilage, and nerve`);
+
+    for (const layer of TISSUE_LAYERS) {
+      const pinsFiltered = drawRegionalDissection(mockCtx, mockPal, { x: 0, y: 0, w: 600, h: 420 }, s, {
+        strainProgress: 0.5,
+        activeLayer: layer.id,
+      });
+      if (layer.id !== 'all') {
+        assert.ok(pinsFiltered.every((p) => p.kind === layer.id), `${s.id}/${layer.id}: filter isolates ${layer.id} callouts`);
+      }
+    }
+  }
 });
 
 test('generator trace: every stretch yields milestones and exhibits monotonic stress relaxation during a static hold', () => {

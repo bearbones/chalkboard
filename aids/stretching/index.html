@@ -89,11 +89,11 @@
     </div>
   </section>
 
-  <section class="panel" aria-label="Anatomical atlas and lever rig">
+  <section class="panel" aria-label="Anatomical atlas and multi-tissue dissection">
     <div class="panel-head">
       <div>
-        <h2>2. Anatomical Atlas &amp; Bony Lever Rig</h2>
-        <p class="muted">Inspect any of the 10 stretches down to its origin, insertion, innervation, sarcomere excursion, collagen crimp, and downstream unloaded joints.</p>
+        <h2>2. Multi-Tissue Anatomical Dissection &amp; Articulated Lever Diagram</h2>
+        <p class="muted">Inspect every stretch across six tissue layers: <b>bones &amp; landmarks</b>, <b>cartilage, discs &amp; bursae</b>, <b>ligaments &amp; capsules</b>, <b>tendons &amp; aponeuroses</b>, <b>striated muscle bellies</b>, and <b>peripheral nerves</b>. Scrub the extension slider or click any callout pin on the dissection plate.</p>
       </div>
       <div class="toolbar">
         <label class="field">
@@ -108,33 +108,49 @@
       </div>
     </div>
 
-    <div class="workspace-grid">
-      <div class="board-frame">
-        <canvas id="anatomyCanvas" aria-label="Whole-body anatomical map and zoomed joint lever rig"></canvas>
+    <div class="chip-grid" id="layerChips" role="group" aria-label="Filter anatomical tissue layers"></div>
+
+    <div class="board-frame">
+      <canvas id="anatomyCanvas" aria-label="Whole-body musculoskeletal map and regional multi-tissue anatomical dissection"></canvas>
+    </div>
+
+    <div id="pinDetailBox" class="milestone-box" aria-live="polite"></div>
+
+    <div class="milestone-box">
+      <h3 id="anatTitle">Stretch</h3>
+      <p id="anatProblem" class="muted" style="margin-top:4px;"></p>
+      <p id="anatCue" style="margin-top:8px;"></p>
+      <p id="anatFeel" style="margin-top:6px; font-weight:600;"></p>
+    </div>
+
+    <div class="tissue-grid">
+      <div class="tissue-col">
+        <h3>Muscles &amp; sarcomere excursion</h3>
+        <div id="muscleList" class="anatomy-cards"></div>
       </div>
 
-      <div class="anatomy-cards">
-        <div class="milestone-box">
-          <h3 id="anatTitle">Stretch</h3>
-          <p id="anatProblem" class="muted" style="margin-top:4px;"></p>
-          <p id="anatCue" style="margin-top:8px;"></p>
-          <p id="anatFeel" style="margin-top:6px; font-weight:600;"></p>
-        </div>
+      <div class="tissue-col">
+        <h3>Tendons &amp; aponeuroses</h3>
+        <ul id="tendonList" class="relief-list tissue-tendon"></ul>
 
-        <div>
-          <h3>Primary muscles &amp; sarcomere excursion</h3>
-          <div id="muscleList" class="anatomy-cards" style="margin-top:6px;"></div>
-        </div>
+        <h3 style="margin-top:8px;">Ligaments &amp; joint capsules</h3>
+        <ul id="ligamentList" class="relief-list tissue-ligament"></ul>
+      </div>
 
-        <div>
-          <h3>Fascial &amp; capsular structures</h3>
-          <ul id="connectiveList" class="relief-list" style="margin-top:6px;"></ul>
-        </div>
+      <div class="tissue-col">
+        <h3>Bones &amp; bony landmarks</h3>
+        <ul id="boneList" class="relief-list tissue-bone"></ul>
 
-        <div>
-          <h3>Downstream kinetic-chain relief (what else you unload for free)</h3>
-          <ul id="reliefList" class="relief-list" style="margin-top:6px;"></ul>
-        </div>
+        <h3 style="margin-top:8px;">Cartilage, discs, labra &amp; bursae</h3>
+        <ul id="cartilageList" class="relief-list tissue-cartilage"></ul>
+      </div>
+
+      <div class="tissue-col">
+        <h3>Nerves &amp; neurovascular tunnels</h3>
+        <ul id="nerveList" class="relief-list tissue-nerve"></ul>
+
+        <h3 style="margin-top:8px;">Downstream unloaded structures</h3>
+        <ul id="reliefList" class="relief-list"></ul>
       </div>
     </div>
   </section>
