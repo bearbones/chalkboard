@@ -41,27 +41,28 @@ Scenarios:
 | Sudden heating | A trapped air pocket gets +150 K. R jumps to +0.5 in the pocket. The first three attempts are rejected (a cell would lose 95% of its volume against the 0.125 CFL limit) until dt drops to 62.5 µs. A V-cycle alone stalls on the pocket mode; BiCGStab fixes it in about 5 iterations. |
 | Sudden chill | Humid air under a cup with 290 K walls. Conduction in the prepass, condensation, and a negative residual. |
 | Boiling pot | Water on a burner at 373.1 K. Vapour is born in gas-free cells, and the source slope dO/dp lights up the Jacobian diagonal. |
+| Steam collapse | A submerged steam pocket cools below saturation and collapses; phase-change compliance dominates the diagonal until liquid fills the pocket. |
 
-The solver lab can swap the linear solver (V-cycles alone, Jacobi alone), turn
+The solver lab can swap the linear solver (BiCGStab + V-cycle, mirrored MIC(0)-PCG, V-cycles alone, or Jacobi alone), turn
 off the line search, or turn off the warm start, so you can see what breaks.
 
 #### What's in the code
 
 | File | What it holds |
 |---|---|
-| `src/physics.js` | Units (mm, 1/60 s, mg, 3.6 Pa), IAPWS-IF97 saturation, `phaseSplit` (bisection on p_sat(T) = p·x_vap) |
+| `src/physics.js` | Units (mm, 1/60 s, mg, 3.6 Pa), IAPWS-IF97 saturation, `phaseSplit` (bisection on p_sat(T) = p·x_vap) and analytic `phaseSplitSlope` |
 | `src/solver.js` | `PressureSolver`: `evaluate` / `assemble` / `linearSolve` / `lineSearch` / `seed` / `transaction`, and `interval` (dt halving, CFL 0.125, growth ≤ 2×) |
-| `src/linear.js` | `Stencil5` (up/left/centre/right/down), `aggregateOf`, `buildHierarchy`, `vcycle`, `bicgstab`, lab alternatives |
-| `src/scenarios.js` | The four scenarios |
+| `src/linear.js` | `Stencil5` (up/left/centre/right/down), `aggregateOf`, `buildHierarchy`, `vcycle`, `bicgstab`, `micpcg` (mirrored wavefront MIC(0)-PCG), lab alternatives |
+| `src/scenarios.js` | The five scenarios |
 | `src/trace.js` | Span stack, stop granularity, work counting, ghost runs |
-| `src/board.js`, `src/plots.js`, `src/docs.js`, `src/app.js` | Rendering, plots, narration, wiring |
+| `src/board.js`, `src/plots.js`, `src/docs.js`, `src/app.js` | Rendering (with optional cell value & material overlays), plots, narration, wiring |
 
 #### Simplifications
 
 The *structure* is a production solver's: a frozen-enthalpy prepass, a
 local-equilibrium source, backward-Euler face kicks, a 5-point Jacobian (diag < 0, off-diag ≥ 0,
 solids kept in the aggregates), right-preconditioned BiCGStab with a 2×2
-aggregation V-cycle (weighted Jacobi ω = 2/3, 2 + 2 sweeps), forcing η = 0.01,
+aggregation V-cycle (weighted Jacobi ω = 2/3, 2 + 2 sweeps) or mirrored-wavefront MIC(0)-PCG, forcing η = 0.01,
 a merit-decrease line search with the p_sat(273.15 K) floor, and
 warm/EOS/atmosphere/hydrostatic seeds.
 
@@ -70,8 +71,7 @@ It leaves out or changes:
 - **Physics left out:** heat recovery, capillarity, viscosity (a uniform drag
   stands in for it), momentum advection, and fluid–fluid conduction.
   Conduction exists only to held walls.
-- **Derivatives:** the source slope dO/dp is a one-sided finite difference.
-  A production solver would use analytic slopes with a probe as fallback.
+- **Derivatives:** the source slope dO/dp uses the analytic phase-split compliance slope in the two-phase regime and falls back to a one-sided finite-difference probe near phase boundaries.
 - **Line search:** one pass only. There is no bracket, derivative refinement,
   or damping escalation.
 - **Linear solve:** there is no fallback solver (such as GMRES with ILU) and no
@@ -163,6 +163,61 @@ thresholds, conservation, damping factors and exact solutions.
 - **Turbulence models:** RANS and LES models are explained with model
   spectra and cost estimates, not run as solvers.
 
+### [What one stretch does, and why two are never nothing](aids/stretching/)
+
+An interactive biomechanics and physiology aid that models what happens inside
+a muscle-tendon unit, its fascial gliding layer, its spinal reflex loop, and
+its capillary bed during a single stretch—and shows why the concave
+dose–response curves of stretching mean that doing **1 or 2 stretches for 30
+seconds** captures the majority of the benefit rather than being "all or
+nothing".
+
+Workspaces on the board:
+
+- **Micro-session builder:** pick a 30–90 s preset or toggle any 1–3 stretches
+  to compute the whole-body postural bottleneck coverage, L4–L5 lumbar and C7
+  cervical load reduction, and post-stretch capillary hyperemia surge.
+- **Anatomical atlas & bony lever rig:** covers 10 high-leverage stretches down
+  to primary muscles, origins, insertions, peripheral nerves, sarcomere
+  excursion (µm), perimysial collagen crimp, and downstream unloaded joints.
+- **Live 4-layer tissue microscope (`simulateHoldTrace`):** a generator-driven
+  simulation of a single hold + release window comparing Static, PNF
+  contract–relax, and Ballistic entry across four coupled layers:
+  1. Sarcomere actin–myosin overlap and PEVK titin spring unfolding;
+  2. Two-mode Prony viscoelastic stress relaxation (Taylor et al. 1990) and
+     fascial hyaluronan shear-thinning thixotropy (Stecco et al. 2011);
+  3. Muscle-spindle Ia adaptation, Golgi tendon organ Ib recruitment, and
+     spinal Hoffmann (H) reflex suppression (Guissard et al. 2001);
+  4. Capillary compression during the hold, endothelial eNOS nitric-oxide
+     release, and the 2.3–2.8× post-stretch reactive hyperemia surge that
+     flushes stagnant H⁺ and bradykinin upon release (Kruse & Scheuermann 2017).
+- **Diminishing-returns & sagittal posture chain:** plots the Bandy & Irion
+  (1994) 15–30–60 s hold curve, the Taylor et al. (1990) 1–4 set curve, a
+  28-day daily micro-habit vs occasional marathon binge simulation (Thomas et
+  al. 2018; Wisdom et al. 2015), and a 2-D sagittal segmental posture solver.
+
+#### What's in the code
+
+| File | What it holds |
+|---|---|
+| `src/anatomy.js` | Anatomical database for 10 stretches (origins, insertions, nerves, sarcomere bounds, joint lever rigs, downstream relief chains), micro-session presets, and peer-reviewed citations |
+| `src/model.js` | Pure physiological kernels: `simulateHoldTrace` generator, two-mode Prony viscoelasticity, collagen crimp toe region, hyaluronan shear-thinning, spindle/GTO H-reflex adaptation, eNOS reactive hyperemia, `holdDurationResponse`, `repetitiveSetsResponse`, `evaluateMicroSession`, `solvePostureChain`, and `simulateWeeklyHabit` |
+| `src/canvas.js` | DPR-aware canvas views using CSS palette tokens: whole-body map + zoomed joint/crimp rig, 4-layer tissue microscope, synchronized hold curves, 3-panel dose–response plots, and sagittal posture solver |
+| `src/app.js` | Interactive wiring, milestone playback loop, body-map hit testing, and headless screenshot hook |
+
+#### Simplifications
+
+- **Viscoelasticity:** passive muscle-tendon tension is modelled with a
+  toe-region collagen uncrimping exponential followed by a two-mode Prony
+  series ($\tau_1 \approx 5\text{–}6\text{ s}$, $\tau_2 \approx 22\text{–}31\text{ s}$)
+  integrated exactly per step, omitting 3-D pennation-angle rotation.
+- **Microcirculation:** capillary lumen compression and endothelial nitric-oxide
+  vasodilation are lumped into a 1-D compartment model rather than a branching
+  microvascular network.
+- **Posture chain:** sagittal alignment (ankle, knee, pelvis, L4–L5, thorax,
+  C7/cranium) is solved as a quasi-static 2-D kinematic chain calibrated to
+  published lumbar disc and cervical lever-arm moments.
+
 ## Layout
 
 ```
@@ -170,6 +225,7 @@ index.html                     landing page
 aids/<aid>/index.html          one self-contained aid per folder
 aids/pressure-solver/src/      physics, solver, linear, trace, board, plots, docs, app
 aids/fluid-course/             the fluids course (see its AUTHORING.md)
+aids/stretching/src/           anatomy, physiological kernels, canvas views, app
 tests/                         node --test
 tools/screenshot.mjs           headless Chromium screenshot after N stops
 tools/check-course.mjs         load course pages headless: errors, overflow, slow frames, monkey test

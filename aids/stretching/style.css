@@ -1,0 +1,464 @@
+/* Chalkboard · Stretching Aid:
+   Light = whiteboard and markers; dark = slate chalkboard and chalk.
+   Every canvas colour comes from the root CSS custom properties below. */
+
+:root {
+  --bg: #e9ebe6;
+  --surface: #f7f8f4;
+  --board: #fdfdfa;
+  --ink: #1e2a2d;
+  --muted: #5a676c;
+  --line: #d2d7d2;
+  --grid: #e3e7e1;
+  --frame: #b7bcc1;
+  --frame-shadow: #8f959b;
+  --write: #c98200;
+  --read: #1d66c9;
+  --accent: #cf2f74;
+  --good: #1f7a33;
+  --bad: #c43232;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --s4: #6250d6;
+  --s5: #e87ba4;
+  --code-bg: #eef0ea;
+  --hl: #fff1c2;
+  --btn: #ffffff;
+  --btn-ink: #1e2a2d;
+  --primary: #1e2a2d;
+  --primary-ink: #f8f8f4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141b19;
+    --surface: #1b2422;
+    --board: #22302b;
+    --ink: #ecebe2;
+    --muted: #9eaba5;
+    --line: #33423d;
+    --grid: #2c3b36;
+    --frame: #6c4f34;
+    --frame-shadow: #3f2d1d;
+    --write: #ffe270;
+    --read: #7ec8ff;
+    --accent: #ff8fc2;
+    --good: #5fd27a;
+    --bad: #ff7b7b;
+    --s1: #3987e5;
+    --s2: #e67545;
+    --s3: #28bf89;
+    --s4: #998ef0;
+    --s5: #e06a99;
+    --code-bg: #18201e;
+    --hl: #3a3a22;
+    --btn: #22302b;
+    --btn-ink: #ecebe2;
+    --primary: #ffe270;
+    --primary-ink: #1b2422;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #141b19;
+  --surface: #1b2422;
+  --board: #22302b;
+  --ink: #ecebe2;
+  --muted: #9eaba5;
+  --line: #33423d;
+  --grid: #2c3b36;
+  --frame: #6c4f34;
+  --frame-shadow: #3f2d1d;
+  --write: #ffe270;
+  --read: #7ec8ff;
+  --accent: #ff8fc2;
+  --good: #5fd27a;
+  --bad: #ff7b7b;
+  --s1: #3987e5;
+  --s2: #e67545;
+  --s3: #28bf89;
+  --s4: #998ef0;
+  --s5: #e06a99;
+  --code-bg: #18201e;
+  --hl: #3a3a22;
+  --btn: #22302b;
+  --btn-ink: #ecebe2;
+  --primary: #ffe270;
+  --primary-ink: #1b2422;
+  color-scheme: dark;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px max(14px, env(safe-area-inset-right, 0px)) 56px max(14px, env(safe-area-inset-left, 0px));
+  display: grid;
+  gap: 20px;
+}
+
+h1, h2, h3 {
+  font-family: Kalam, "Comic Neue", cursive;
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.85rem, 3.5vw, 2.55rem);
+}
+
+h2 {
+  font-size: 1.42rem;
+}
+
+h3 {
+  font-size: 1.15rem;
+}
+
+p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.masthead {
+  display: grid;
+  gap: 8px;
+}
+
+.masthead-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kicker {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.kicker a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kicker a:hover {
+  text-decoration: underline;
+}
+
+.lede {
+  max-width: 85ch;
+  color: var(--ink);
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.board-frame {
+  background: var(--board);
+  border: 3px solid var(--frame);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 0 var(--frame-shadow);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.board-frame canvas {
+  display: block;
+  width: 100%;
+}
+
+/* Micro-Session Builder Banner */
+.micro-banner {
+  border-left: 5px solid var(--write);
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--btn-ink);
+  font: 600 0.86rem/1.2 "Atkinson Hyperlegible", system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.chip:hover {
+  border-color: var(--muted);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+
+.chip .rank {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.stat-card {
+  background: var(--board);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+}
+
+.stat-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stat-val {
+  font: 700 1.28rem/1.2 "JetBrains Mono", ui-monospace, monospace;
+  color: var(--write);
+}
+
+.stat-val.good {
+  color: var(--good);
+}
+
+.stat-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* Two-column workspace grid on desktop, single column on phone */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Controls & Toolbar */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: var(--code-bg);
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.btn {
+  padding: 7px 13px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--btn-ink);
+  font: 600 0.9rem/1.2 "Atkinson Hyperlegible", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+
+.btn.ghost {
+  background: transparent;
+}
+
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9rem;
+  max-width: 100%;
+}
+
+.field span {
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+select, input[type="range"] {
+  accent-color: var(--write);
+  max-width: 100%;
+}
+
+select {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--btn-ink);
+  font: inherit;
+}
+
+/* Anatomical Inspector Cards */
+.anatomy-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.muscle-card {
+  background: var(--board);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--s1);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.muscle-card h4 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.muscle-card .latin {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.88rem;
+}
+
+.meta-dl {
+  margin: 4px 0 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  font-size: 0.86rem;
+}
+
+.meta-dl dt {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.meta-dl dd {
+  margin: 0;
+}
+
+.relief-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.relief-list li {
+  background: var(--board);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--good);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 0.88rem;
+}
+
+.badge-drop {
+  display: inline-block;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--good);
+  margin-left: 6px;
+}
+
+.milestone-box {
+  background: var(--code-bg);
+  border-left: 4px solid var(--write);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}
+
+.refs-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 520px) {
+  .page {
+    padding-inline: 10px;
+  }
+  .panel {
+    padding: 12px;
+  }
+  .field {
+    width: 100%;
+    justify-content: space-between;
+  }
+  select {
+    width: 100%;
+  }
+}

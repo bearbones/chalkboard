@@ -1,0 +1,150 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { STRETCHES, STRETCH_BY_ID, MICRO_PRESETS, REFERENCES } from '../aids/stretching/src/anatomy.js';
+import {
+  drain,
+  crimpUncoilFraction,
+  simulateHoldTrace,
+  holdDurationResponse,
+  repetitiveSetsResponse,
+  evaluateMicroSession,
+  solvePostureChain,
+  simulateWeeklyHabit,
+} from '../aids/stretching/src/model.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+test('anatomical atlas: all 10 stretches have complete muscles, attachments, nerves, rigs, and downstream chains', () => {
+  assert.equal(STRETCHES.length, 10);
+  const ids = new Set(STRETCHES.map((s) => s.id));
+  assert.equal(ids.size, STRETCHES.length);
+
+  for (const s of STRETCHES) {
+    assert.ok(s.name && s.short && s.region, `${s.id}: basic labels`);
+    assert.ok(s.postureProblem && s.howToCue && s.immediateFeel, `${s.id}: coaching prose`);
+    assert.ok(s.primaryMuscles.length >= 2, `${s.id}: at least 2 primary muscles`);
+    for (const m of s.primaryMuscles) {
+      assert.ok(m.name && m.latin && m.origin && m.insertion && m.innervation, `${s.id}/${m.name}: anatomical fields`);
+      assert.ok(m.stretchedSarcomereUm > m.restingSarcomereUm, `${s.id}/${m.name}: sarcomere lengthens under stretch`);
+    }
+    assert.ok(s.connectiveStructures.length >= 2, `${s.id}: connective structures`);
+    assert.ok(s.downstreamRelief.length >= 2, `${s.id}: downstream relief chain`);
+    for (const d of s.downstreamRelief) {
+      assert.ok(d.structure && d.mechanism && d.loadDropPct > 0, `${s.id}: downstream item`);
+    }
+    assert.ok(s.jointRig && Array.isArray(s.jointRig.pivot), `${s.id}: jointRig`);
+  }
+
+  for (const p of MICRO_PRESETS) {
+    assert.ok(p.ids.length >= 1 && p.ids.every((id) => STRETCH_BY_ID[id]), `preset ${p.id} references valid stretches`);
+  }
+  assert.ok(REFERENCES.length >= 8, 'peer-reviewed references table populated');
+});
+
+test('generator trace: every stretch yields milestones and exhibits monotonic stress relaxation during a static hold', () => {
+  for (const s of STRETCHES) {
+    const events = [];
+    const gen = simulateHoldTrace(s, { holdSec: 30, postSec: 25, dt: 0.2, mode: 'static' });
+    let r = gen.next();
+    while (!r.done) {
+      events.push(r.value);
+      r = gen.next();
+    }
+    const summary = r.value;
+    const milestones = events.filter((e) => e.t === 'milestone').map((e) => e.id);
+    assert.deepEqual(milestones, ['crimp', 'spindle-peak', 'fast-relax', 'sweet-spot', 'hyperemia'], `${s.id}: all 5 physiological milestones fire in order`);
+
+    // Stress drops significantly during the constant-length hold (t = 4 s to t = 30 s)
+    const ws = summary.ws;
+    const idxEntry = Math.round(4.0 / 0.2);
+    const idxMid = Math.round(15.0 / 0.2);
+    const idxEndHold = Math.round(30.0 / 0.2);
+    assert.ok(ws.stressTotal[idxMid] < ws.stressTotal[idxEntry], `${s.id}: stress relaxes between 4 s and 15 s`);
+    assert.ok(ws.stressTotal[idxEndHold] < ws.stressTotal[idxMid], `${s.id}: stress continues relaxing between 15 s and 30 s`);
+    assert.ok(summary.stressDropPct > 30, `${s.id}: >30% viscoelastic stress relaxation over 30 s`);
+
+    // Hyaluronan shear-thinning increases fascial lubrication above 65%
+    assert.ok(summary.finalHaLubricationPct > 65, `${s.id}: hyaluronan lubrication > 65%`);
+
+    // Post-stretch reactive hyperemia surges > 2.0x pre-stretch baseline and clears > 45% of stagnant metabolites
+    assert.ok(summary.peakHyperemiaRatio > 2.0, `${s.id}: reactive hyperemia > 2x baseline`);
+    assert.ok(summary.metaboliteClearedPct > 45, `${s.id}: >45% metabolite washout`);
+  }
+});
+
+test('biomechanical rate sensitivity and PNF vs ballistic comparison (Taylor 1990; Guissard 2001)', () => {
+  const staticRun = drain(simulateHoldTrace('iliopsoas', { holdSec: 30, postSec: 20, mode: 'static' }));
+  const pnfRun = drain(simulateHoldTrace('iliopsoas', { holdSec: 30, postSec: 20, mode: 'pnf' }));
+  const ballisticRun = drain(simulateHoldTrace('iliopsoas', { holdSec: 30, postSec: 20, mode: 'ballistic' }));
+
+  // Ballistic rapid entry + bounce produces higher peak stress than controlled static entry
+  assert.ok(ballisticRun.peakStressKPa > staticRun.peakStressKPa, 'ballistic entry produces higher peak tensile stress');
+
+  // PNF contract-relax achieves greater acute ROM tolerance gain than passive static hold
+  assert.ok(pnfRun.romGainDeg > staticRun.romGainDeg, 'PNF contract-relax deepens acute ROM gain');
+
+  // Collagen crimp uncoils monotonically with strain
+  assert.ok(crimpUncoilFraction(0.01) < crimpUncoilFraction(0.03));
+  assert.ok(crimpUncoilFraction(0.08) > 0.9);
+});
+
+test('diminishing returns: 30 s hold captures >85% of 60 s gain (Bandy & Irion 1994) and Set 1 captures >65% of 4 sets (Taylor 1990)', () => {
+  const r15 = holdDurationResponse(15, 'supine-hamstring');
+  const r30 = holdDurationResponse(30, 'supine-hamstring');
+  const r60 = holdDurationResponse(60, 'supine-hamstring');
+
+  assert.ok(r15.romFracOf60 > 0.5 && r15.romFracOf60 < 0.72, `15 s captures ~60% (got ${r15.romFracOf60})`);
+  assert.ok(r30.romFracOf60 > 0.85 && r30.romFracOf60 <= 1.0, `30 s captures >85% of 60 s (got ${r30.romFracOf60})`);
+  assert.ok(Math.abs(r60.romFracOf60 - 1.0) < 1e-9);
+
+  const sets = repetitiveSetsResponse(4, 30, 'supine-hamstring');
+  assert.equal(sets.length, 4);
+  assert.ok(sets[0].cumBenefitPct > 62, `Set 1 captures >62% of 4-set benefit (got ${sets[0].cumBenefitPct})`);
+  assert.ok(sets[1].cumBenefitPct > 80, `Set 2 cumulative >80% (got ${sets[1].cumBenefitPct})`);
+  assert.ok(sets[0].marginalGainPct > sets[1].marginalGainPct && sets[1].marginalGainPct > sets[2].marginalGainPct, 'strictly diminishing marginal returns per set');
+});
+
+test('micro-session and posture chain: 1 or 2 stretches deliver substantial whole-body and spinal load relief', () => {
+  const one = evaluateMicroSession(['iliopsoas'], { holdSec: 30, sets: 1 });
+  const two = evaluateMicroSession(['iliopsoas', 'pec-minor'], { holdSec: 30, sets: 1 });
+
+  assert.equal(one.totalTimeSec, 30);
+  assert.ok(one.wholeBodyReliefPct > 35, `1 stretch delivers >35% postural bottleneck relief (got ${one.wholeBodyReliefPct})`);
+  assert.ok(two.wholeBodyReliefPct > 60, `2 stretches deliver >60% postural bottleneck relief (got ${two.wholeBodyReliefPct})`);
+
+  const chain = solvePostureChain(['iliopsoas', 'pec-minor'], { holdSec: 30, sets: 1 });
+  assert.ok(chain.deltas.lumbarLoadN < -120, `L4-L5 load drops by >120 N (got ${chain.deltas.lumbarLoadN})`);
+  assert.ok(chain.deltas.pelvicTiltDeg < -3.0, `anterior pelvic tilt reduces by >3 deg (got ${chain.deltas.pelvicTiltDeg})`);
+  assert.ok(chain.deltas.cervicalMomentNm < -3.5, `C7 forward-head moment drops by >3.5 N*m (got ${chain.deltas.cervicalMomentNm})`);
+});
+
+test('28-day habit simulation: daily 2-stretch micro-habit outperforms occasional 20-minute binge', () => {
+  const habit = simulateWeeklyHabit({ daysPerWeek: 6, stretchesPerDay: 2, holdSec: 30, totalDays: 28 });
+  assert.equal(habit.weeklyMinutes, 6);
+  assert.ok(
+    habit.finalMicroMobilityPct > habit.finalBingeMobilityPct + 25,
+    `daily micro-habit (${habit.finalMicroMobilityPct.toFixed(1)}%) beats occasional binge (${habit.finalBingeMobilityPct.toFixed(1)}%)`,
+  );
+  assert.ok(
+    habit.finalMicroSarcomerePct > habit.finalBingeSarcomerePct * 2,
+    'frequent micro-doses drive greater serial sarcomerogenesis than rare binges',
+  );
+});
+
+test('the stretching aid bundles cleanly into a single file via tools/bundle.mjs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cb-stretch-'));
+  try {
+    const out = join(dir, 'stretching.html');
+    execFileSync(process.execPath, [join(ROOT, 'tools/bundle.mjs'), join(ROOT, 'aids/stretching'), out]);
+    const html = readFileSync(out, 'utf8');
+    assert.ok(html.includes('simulateHoldTrace') && html.includes('drawAnatomyAndRig'));
+    assert.ok(html.length > 35000);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

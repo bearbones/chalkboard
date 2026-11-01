@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What One Stretch Does · Chalkboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Interactive anatomy, viscoelastic stress relaxation, spindle adaptation, reactive hyperemia, and why doing just 1 or 2 stretches captures most of the benefit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600;700&family=Kalam:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div class="masthead-top">
+      <p class="kicker"><a href="../../">chalkboard</a> · biomechanics &amp; physiology</p>
+      <button id="themeBtn" class="btn ghost" type="button" aria-label="Toggle theme">◐ Theme</button>
+    </div>
+    <h1>What one stretch actually does—and why two stretches are never “nothing”</h1>
+    <p class="lede">It is easy to skip stretching when you think it requires a 25-minute floor routine. In reality, every physiological mechanism of stretching follows a steep diminishing-returns curve: <b>the first 30 seconds</b> of a hold captures ~88% of a 60-second relaxation (Bandy &amp; Irion 1994), <b>the first set</b> delivers ~68% of a 4-set tension drop (Taylor et al. 1990), and releasing <b>just one or two bottleneck muscles</b> unloads an entire chain of downstream joints and flushes stagnant capillaries with a 2.5× nitric-oxide blood-flow surge.</p>
+  </header>
+
+  <section class="panel micro-banner" aria-label="Micro-session builder">
+    <div class="panel-head">
+      <div>
+        <h2>1. The “Not All-or-Nothing” Micro-Session Builder</h2>
+        <p class="muted">Pick a 30–90 second preset below—or toggle any 1, 2, or 3 individual stretches—to see the exact mechanical, neural, vascular, and joint-load payoff you bank right now.</p>
+      </div>
+      <div class="preset-row" id="presetButtons" role="group" aria-label="Micro-session presets"></div>
+    </div>
+
+    <div class="chip-grid" id="stretchChips" role="group" aria-label="Toggle individual stretches in your micro-session"></div>
+
+    <div class="toolbar">
+      <label class="field">
+        <span>Hold duration <output id="holdSecOut">30 s</output></span>
+        <input id="holdSec" type="range" min="10" max="60" step="5" value="30">
+      </label>
+      <label class="field">
+        <span>Sets per stretch</span>
+        <select id="setsSelect">
+          <option value="1" selected>1 set (captures ~68% of 4-set drop)</option>
+          <option value="2">2 sets (captures ~84% of 4-set drop)</option>
+          <option value="3">3 sets (captures ~93% of 4-set drop)</option>
+          <option value="4">4 sets (asymptote · Taylor 1990)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Days / week</span>
+        <select id="daysSelect">
+          <option value="3">3 days / wk</option>
+          <option value="5">5 days / wk (Thomas 2018 threshold)</option>
+          <option value="6" selected>6 days / wk</option>
+          <option value="7">7 days / wk</option>
+        </select>
+      </label>
+    </div>
+
+    <p id="presetWhy" class="milestone-box"></p>
+
+    <div class="stats-strip" aria-live="polite">
+      <div class="stat-card">
+        <span class="stat-label">Total time</span>
+        <span id="statTime" class="stat-val">60 s</span>
+        <span id="statTimeSub" class="stat-sub">2 stretches × 30 s</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Postural bottleneck relief</span>
+        <span id="statBodyRelief" class="stat-val good">64%</span>
+        <span id="statBodySub" class="stat-sub">Whole-body Pareto coverage</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Hold efficiency (vs 60 s)</span>
+        <span id="statHoldEff" class="stat-val">89%</span>
+        <span id="statHoldSub" class="stat-sub">Bandy &amp; Irion (1994) curve</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">L4–L5 &amp; C7 load drop</span>
+        <span id="statSpineDrop" class="stat-val good">−170 N</span>
+        <span id="statSpineSub" class="stat-sub">Lumbar &amp; cervical unloading</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Post-stretch blood surge</span>
+        <span id="statHyperemia" class="stat-val good">2.5×</span>
+        <span id="statHyperemiaSub" class="stat-sub">eNOS nitric-oxide hyperemia</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Anatomical atlas and lever rig">
+    <div class="panel-head">
+      <div>
+        <h2>2. Anatomical Atlas &amp; Bony Lever Rig</h2>
+        <p class="muted">Inspect any of the 10 stretches down to its origin, insertion, innervation, sarcomere excursion, collagen crimp, and downstream unloaded joints.</p>
+      </div>
+      <div class="toolbar">
+        <label class="field">
+          <span>Inspect stretch</span>
+          <select id="scenario"></select>
+        </label>
+        <label class="field">
+          <span>Joint extension <output id="strainOut">80%</output></span>
+          <input id="strainSlider" type="range" min="0" max="1" step="0.02" value="0.8">
+        </label>
+        <button id="toggleInSessionBtn" class="btn" type="button">+ In micro-session</button>
+      </div>
+    </div>
+
+    <div class="workspace-grid">
+      <div class="board-frame">
+        <canvas id="anatomyCanvas" aria-label="Whole-body anatomical map and zoomed joint lever rig"></canvas>
+      </div>
+
+      <div class="anatomy-cards">
+        <div class="milestone-box">
+          <h3 id="anatTitle">Stretch</h3>
+          <p id="anatProblem" class="muted" style="margin-top:4px;"></p>
+          <p id="anatCue" style="margin-top:8px;"></p>
+          <p id="anatFeel" style="margin-top:6px; font-weight:600;"></p>
+        </div>
+
+        <div>
+          <h3>Primary muscles &amp; sarcomere excursion</h3>
+          <div id="muscleList" class="anatomy-cards" style="margin-top:6px;"></div>
+        </div>
+
+        <div>
+          <h3>Fascial &amp; capsular structures</h3>
+          <ul id="connectiveList" class="relief-list" style="margin-top:6px;"></ul>
+        </div>
+
+        <div>
+          <h3>Downstream kinetic-chain relief (what else you unload for free)</h3>
+          <ul id="reliefList" class="relief-list" style="margin-top:6px;"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Live tissue microscope and hold simulator">
+    <div class="panel-head">
+      <div>
+        <h2>3. Inside a Single Hold: Viscoelastic Creep, Hyaluronan, Spindles &amp; Hyperemia</h2>
+        <p class="muted">Step through what happens inside the muscle-tendon unit, fascial gliding layer, spinal reflex arc, and capillary bed during a single hold—and why releasing triggers a 2.5× blood-flow washout.</p>
+      </div>
+    </div>
+
+    <div class="toolbar" role="toolbar" aria-label="Hold simulation playback">
+      <button id="playHoldBtn" class="btn primary" type="button">▶ Play hold</button>
+      <button id="stepMilestoneBtn" class="btn" type="button" title="Jump to the next physiological milestone">Next milestone</button>
+      <button id="resetHoldBtn" class="btn ghost" type="button">Reset</button>
+      <label class="field">
+        <span>Technique</span>
+        <select id="field">
+          <option value="static" selected>Static hold (slow 3 s entry)</option>
+          <option value="pnf">PNF contract–relax (6 s isometric at t = 8 s)</option>
+          <option value="ballistic">Ballistic bounce (rapid oscillation)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Scrub time <output id="timeOut">28.0 s</output></span>
+        <input id="timeScrubber" type="range" min="0" max="60" step="0.2" value="28">
+      </label>
+    </div>
+
+    <div id="milestoneBox" class="milestone-box" aria-live="polite"></div>
+
+    <div class="workspace-grid">
+      <div class="board-frame">
+        <canvas id="microscopeCanvas" aria-label="Four-layer microscopic tissue simulation"></canvas>
+      </div>
+      <div class="board-frame">
+        <canvas id="curvesCanvas" aria-label="Time-series plot of passive tension, H-reflex, and capillary blood flow"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Diminishing returns and posture chain">
+    <div class="panel-head">
+      <div>
+        <h2>4. Why It’s Never All-or-Nothing: Dose Curves &amp; Segmental Posture</h2>
+        <p class="muted">Left: the three concave physiological curves (hold duration, set count, and daily micro-habit vs rare marathon sessions). Right: how your selected 1–3 stretches shift sagittal alignment and unload L4–L5 and C7.</p>
+      </div>
+    </div>
+
+    <div class="workspace-grid">
+      <div class="board-frame">
+        <canvas id="doseCanvas" aria-label="Diminishing returns plots for hold duration, sets, and 28-day habit"></canvas>
+      </div>
+      <div class="board-frame">
+        <canvas id="postureCanvas" aria-label="Sagittal skeletal posture chain and joint load comparison"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Published sources">
+    <h2>5. Published Biomechanical &amp; Physiological Sources</h2>
+    <ol id="refsList" class="refs-list"></ol>
+  </section>
+</div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
