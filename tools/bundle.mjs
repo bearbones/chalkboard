@@ -40,8 +40,8 @@ const modules = order.map((file) => {
 const css = readFileSync(join(dir, 'style.css'), 'utf8');
 const head = /<head>([\s\S]*?)<\/head>/.exec(html)[1]
   .replace(/<meta name="viewport"[^>]*>\n?/, '')
-  .replace(/<link rel="stylesheet" href="(?!https?:)[^"]*">/, `<style>\n${css}</style>`);
-const body = /<body>([\s\S]*?)<\/body>/.exec(html)[1].replace(/<script type="module" src="[^"]+"><\/script>/, `<script type="module">\nconst __m = {};\n${modules.join('\n\n')}\n</script>`);
+  .replace(/<link rel="stylesheet" href="(?!https?:)[^"]*">/, () => `<style>\n${css}</style>`);
+const body = /<body>([\s\S]*?)<\/body>/.exec(html)[1].replace(/<script type="module" src="[^"]+"><\/script>/, () => `<script type="module">\nconst __m = {};\n${modules.join('\n\n')}\n</script>`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, head.trim() + '\n' + body.trim() + '\n');
 console.log(`${out}: ${order.length} modules, ${(Buffer.byteLength(head + body) / 1024).toFixed(0)} KiB`);

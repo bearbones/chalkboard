@@ -219,6 +219,57 @@ Workspaces on the board:
   C7/cranium) is solved as a quasi-static 2-D kinematic chain calibrated to
   published lumbar disc and cervical lever-arm moments.
 
+### [Transformers by the Numbers](aids/llm-course/)
+
+An interactive course on large language models in ten chapters and four parts,
+bridging reverse-mode calculus and discrete $z^{-1}$ feedback loops to scaled
+dot-product attention, rotary embeddings, KV caches across the roofline wall,
+IO-aware tiled FlashAttention, sampling, RLVR, and evaluation harnesses. Each
+figure runs a pure tested kernel in the browser, so you can disable
+$1/\sqrt{d_k}$ scaling, break a causal mask, overflow `fp16` softmax, drop the
+KL penalty until a policy reward-hacks, or inject test flakiness into
+`pass@k`.
+
+| Part | Chapters |
+|---|---|
+| I · Circuits & calculus | Autograd on a DAG · Tokens, embeddings & loss · From $z^{-1}$ loops to attention |
+| II · Inside the block | Multi-head attention & RoPE · The full block & AdamW |
+| III · Hardware reality | KV cache & the roofline wall · Online softmax & FlashAttention · Sampling & decoding |
+| IV · Alignment & evals | Pretraining, SFT, RLHF & RLVR · Benchmarks, `pass@k` & agent failure modes |
+
+Reference pages: **People** (lifelines chart and primary-paper cards), **Symbols** (tensor shapes $[B, T, H, d_h]$ and mathematical conventions), **Pathologies** (rogues' gallery with live failure demos), and **Glossary**.
+
+#### What's in the code
+
+| Path | What it holds |
+|---|---|
+| `src/app.js`, `src/course.js` | Hash router (`#/chapter/section`), table of contents, home page; parts, chapters, and cross-chapter indexes |
+| `src/chapters/<id>.js` | One module per chapter (prose with `$…$` TeX, widgets, quizzes, glossary terms, pathologies) |
+| `src/kit/` | TeX-subset → MathML converter, controls and animation loop, plots, field views, quizzes, palette tokens |
+| `src/reference/` | People timeline, symbols/tensor-shape atlas, pathologies gallery, glossary |
+| `src/sims/` | Pure DOM-free numerical kernels tested under `node --test` |
+
+#### Numerical kernels
+
+| File | What it holds |
+|---|---|
+| `autograd.js` | Reverse-mode DAG trace generator (`traceAutograd`) and 64-layer activation/residual/RMSNorm gradient-flow simulator |
+| `bpe.js` | Deterministic byte-level BPE merge generator (`traceBpeMerges`), lossless UTF-8 `encodeBpe`/`decodeBpe`, softmax, cross-entropy, perplexity |
+| `attention.js` | Discrete $z^{-1}$ IIR pole recurrence vs. scaled dot-product attention (`scaledAttention`), analytic logit Jacobian norm |
+| `rope.js` | Multi-head subspace attention, causal mask leak evaluator, and Rotary Position Embedding (`applyRope`, `ropeDotProduct`) |
+| `optim.js` | `rmsNorm`, `layerNorm`, `swiglu`, $2N/6N$ FLOP accounting, 48-block Pre- vs. Post-Norm simulator, and SGD/Momentum/Adam/AdamW trajectories |
+| `inference.js` | KV-cache byte accounting (MHA/GQA/MQA), Roofline arithmetic intensity (Prefill vs. Decode), speculative decoding expectation, `traceKvSteps` |
+| `flash.js` | Float16 overflow comparator (`fp16OverflowCompare`), single-pass online softmax, and tiled FlashAttention generator (`traceFlashAttention`) |
+| `sampling.js` | Temperature, top-$k$, nucleus top-$p$, min-$p$, Shannon entropy, and deterministic rollout simulator (`simulateRollout`) |
+| `posttrain.js` | DPO pairwise loss, RLVR/Goodhart proxy-vs-true optimisation (`simulateRlOptimization`), GRPO advantages, and PPO clipping |
+| `evals.js` | Numerically stable unbiased `pass@k`, flaky-test ceiling distortion (`observedPassAtK`), Cohen's $\kappa$, and agent horizon decay |
+
+#### Simplifications
+
+- **Scale:** kernels operate on tiny 1–64 element vectors, 8-token snippets, 4-strategy policy spaces, and analytic hardware/parameter formulas rather than billion-parameter weights.
+- **Precision:** float16 overflow in `flash.js` is emulated in IEEE 754 `float64` via explicit range clamping against $65{,}504$ rather than WebGPU half-float hardware instructions.
+- **RL & Decoding:** `posttrain.js` and `sampling.js` study exact tabular/bigram policy dynamics so every probability mass shift, KL penalty, and repetition cycle is analytically inspectable.
+
 ## Layout
 
 ```
@@ -226,6 +277,7 @@ index.html                     landing page
 aids/<aid>/index.html          one self-contained aid per folder
 aids/pressure-solver/src/      physics, solver, linear, trace, board, plots, docs, app
 aids/fluid-course/             the fluids course (see its AUTHORING.md)
+aids/llm-course/               the LLM & Transformer course (10 chapters, 4 parts)
 aids/stretching/src/           anatomy, physiological kernels, canvas views, app
 tests/                         node --test
 tools/screenshot.mjs           headless Chromium screenshot after N stops
