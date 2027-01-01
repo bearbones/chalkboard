@@ -129,15 +129,17 @@ export function mountOde(fig) {
     const z = FAST * h;
     const R = stabilityValue(m, z, 0).re;
     const absR = stabilityAbs(m, z, 0);
+    const unstable = absR > 1 + 1e-12;
     const name = STABILITY_METHODS[m].name;
     rdZ.set(num(z));
-    rdR.set(num(m === 'bdf2' ? absR : R, 4) + (m === 'bdf2' ? ' (|root|)' : ''), absR > 1 + 1e-12 ? 'bad' : absR < 0.5 ? 'good' : '');
+    rdR.set(num(m === 'bdf2' ? absR : R, 4) + (m === 'bdf2' ? ' (|root|)' : ''), unstable ? 'bad' : absR < 0.5 ? 'good' : '');
     rdN.set(blew ? `${st.steps} (stopped)` : String(N));
     rdMax.set(blew ? `> ${num(CAP)}` : num(maxErr), blew || maxErr > 0.1 ? 'bad' : '');
     rdEnd.set(blew ? '–' : num(err), blew ? 'bad' : '');
     let msg;
     if (blew) msg = `${name} blows up: hλ = ${num(z)} lies outside its stability region, so |R| = ${num(absR, 3)} multiplies every error each step. Stopped after ${st.steps} steps.`;
-    else if (absR > 0.9 && maxErr > 1e-3) msg = `Stable, but R(hλ) = ${num(R, 3)}: the fast transient flips sign every step and fades slowly, so the error stays at ${num(err)} after ${N} steps.`;
+    else if (unstable) msg = `${name} is unstable at hλ = ${num(z)}. |R| > 1. ${N} steps, largest error ${num(maxErr)}.`;
+    else if (R < -0.9 && maxErr > 1e-3) msg = `Stable, but R(hλ) = ${num(R, 3)}: the fast transient flips sign every step and fades slowly, so the error stays at ${num(err)} after ${N} steps.`;
     else msg = `Stable: the fast mode is multiplied by ${num(m === 'bdf2' ? absR : R, 3)} per step. ${N} steps, largest error ${num(maxErr)}.`;
     if (f.status.textContent !== msg) f.status.textContent = msg;
   }
