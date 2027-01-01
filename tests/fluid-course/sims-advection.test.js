@@ -520,6 +520,31 @@ test('one step of each linear scheme multiplies a grid Fourier mode by amplifica
   }
 });
 
+test('filtered leapfrog predicts the growth measured in the advection lab', () => {
+  const nu = 0.95, opts = { asselin: 0.1 };
+  const st = createState(100, 'square');
+  // Project onto the fastest growing mode (θ = π/2) after its other root has decayed.
+  const amplitude = () => {
+    let re = 0, im = 0;
+    for (let j = 0; j < st.n; j += 4) {
+      re += st.u[j] - st.u[j + 2];
+      im += st.u[j + 3] - st.u[j + 1];
+    }
+    return Math.hypot(re, im);
+  };
+  run(st, 'leapfrog', nu, 60, opts);
+  const before = amplitude();
+  run(st, 'leapfrog', nu, 2, opts);
+  const growth = Math.sqrt(amplitude() / before);
+  const predicted = maxAmplification('leapfrog', nu, 721, opts);
+  assert.ok(growth > 1.25 && Math.abs(predicted - growth) < 1e-10, `predicted ${predicted}, measured ${growth}`);
+
+  // The constant physical mode survives while the alternating mode is damped.
+  const g = amplification('leapfrog', nu, 0, opts);
+  assert.equal(g.mag, 1);
+  assert.ok(Math.abs(g.comp.mag - (1 - 2 * opts.asselin)) < 1e-14);
+});
+
 test('|G| ≤ 1 for all θ exactly in the documented stable range, and > 1 just outside it', () => {
   for (const id of [...LINEAR, 'weno5']) {
     const top = SCHEMES[id].nuMax;

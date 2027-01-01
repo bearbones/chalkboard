@@ -915,7 +915,7 @@ export function diagnostics(state, out = {}) {
 
 // G for a > 0 (c = |ν| ≥ 0) and θ of either sign, as [re, im] pairs in `o`
 // (o[0], o[1] physical root; o[2], o[3] leapfrog's computational root).
-function gPlus(id, c, th, o, rk) {
+function gPlus(id, c, th, o, opts) {
   const cs = Math.cos(th), sn = Math.sin(th), c2 = Math.cos(2 * th), s2 = Math.sin(2 * th);
   o[2] = NaN;
   o[3] = NaN;
@@ -938,18 +938,22 @@ function gPlus(id, c, th, o, rk) {
       return;
     }
     case 'leapfrog': {
-      // G² + 2iν sinθ G − 1 = 0  →  G = −iν sinθ ± sqrt(1 − ν² sin²θ).
-      const b = c * sn, d = 1 - b * b;
+      // With b = ν sinθ, the step maps (u, filtered previous) to
+      // (next, u + γ(next − 2u + previous)), where next = previous − 2ib u.
+      // Its roots are γ − ib ± sqrt((1 − γ)² − b²).
+      const gamma = opts.asselin ?? 0;
+      const b = c * sn, d = (1 - gamma) ** 2 - b * b;
       if (d >= 0) {
         const r = Math.sqrt(d);
-        o[0] = r; o[1] = -b; o[2] = -r; o[3] = -b;
+        o[0] = gamma + r; o[1] = -b; o[2] = gamma - r; o[3] = -b;
       } else {
         const r = Math.sqrt(-d); // sqrt(d) = i r
-        o[0] = 0; o[1] = -b + Math.sign(b) * r; o[2] = 0; o[3] = -b - Math.sign(b) * r;
+        o[0] = gamma; o[1] = -b + Math.sign(b) * r; o[2] = gamma; o[3] = -b - Math.sign(b) * r;
       }
       return;
     }
     case 'weno5': {
+      const rk = opts.rk ?? 3;
       // Optimal-weight reconstruction R(θ) = (2e^{-2iθ} − 13e^{-iθ} + 47 + 27e^{iθ} − 3e^{2iθ})/60
       const rr = (2 * c2 - 13 * cs + 47 + 27 * cs - 3 * c2) / 60;
       const ri = (-2 * s2 + 13 * sn + 27 * sn - 3 * s2) / 60;
@@ -986,7 +990,7 @@ function resolveLinear(schemeId, opts) {
 // G of the physical root (and leapfrog's computational root) into GBUF.
 function ampCore(schemeId, nu, theta, opts) {
   const id = resolveLinear(schemeId, opts);
-  gPlus(id, Math.abs(nu), (nu < 0 ? -1 : 1) * theta, GBUF, opts.rk ?? 3);
+  gPlus(id, Math.abs(nu), (nu < 0 ? -1 : 1) * theta, GBUF, opts);
 }
 
 // Branch of arg G nearest the exact phase −νθ, divided by it (1 at θ = 0).
@@ -1003,6 +1007,7 @@ function relSpeedOf(re, im, nu, theta) {
 //   speed, using the branch of arg G nearest −νθ (1 at θ = 0);
 //   magMax = the largest |G| over all roots; comp = leapfrog's computational
 //   root { re, im, mag, phase } (null otherwise).
+// Leapfrog includes opts.asselin (default 0) after the start-up step.
 // weno5 uses the optimal (linear) weights and opts.rk (default 3).
 // Pass `out` (and keep it) to fill an existing object instead of allocating one,
 // e.g. when redrawing a |G|(ν, θ) map. A 200 × 200 map is a few ms of trig, so
