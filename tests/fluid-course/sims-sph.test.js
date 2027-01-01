@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   KERNELS, METHODS, PRESETS, kernelW, kernelF, kernelGrad,
-  createNeighbourGrid, createPairList, findPairs,
+  createNeighbourGrid, createPairList, findPairs, nearestNeighbours,
   createSPH, setParams, step, advance, stableDt, diagnostics, updateKernelSum, probePressure, damBreakFront,
 } from '../../aids/fluid-course/src/sims/sph.js';
 import { rng, observedOrders } from '../../aids/fluid-course/src/sims/util.js';
@@ -435,6 +435,13 @@ test('an unstable step is flagged as a blow-up and stops the run, even when noth
 });
 
 // ------------------------------------------------------------------ instabilities
+
+test('pairing counts only neighbours strictly closer than the threshold in lattice spacings', () => {
+  // The undisturbed periodic lattice has exactly representable spacing 1/16.
+  const s = createSPH({ preset: 'pairing', resolution: 16, jitter: 0 });
+  assert.equal(nearestNeighbours(s, 1).paired, 0);
+  assert.equal(nearestNeighbours(s, 1.01).paired, 1);
+});
 
 test('tensile instability: particles pair under negative pressure; artificial pressure prevents it', () => {
   // Seeds 1-8 at this size, t = 2: broken paired 0.09-0.14 with min 0.04-0.15;
