@@ -6,6 +6,7 @@ import { drain, buildHierarchy, vcycle, bicgstab, micpcg, LEFT, CENTER, RIGHT, U
 import { SCENARIOS } from '../aids/pressure-solver/src/scenarios.js';
 import { Tracer, eventRank, ghostRuns } from '../aids/pressure-solver/src/trace.js';
 import { DOCS, docFor } from '../aids/pressure-solver/src/docs.js';
+import { fieldData } from '../aids/pressure-solver/src/board.js';
 
 function scene(id) {
   const built = SCENARIOS.find((s) => s.id === id).build();
@@ -150,6 +151,21 @@ test('BiCGStab reaches the forcing tolerance on the trapped-pocket system', () =
     bn = Math.max(bn, Math.abs(b[i]));
   }
   assert.ok(m / bn <= 0.01 + 1e-12);
+});
+
+test('mirrored MIC sweeps show the factor just computed at each cell', () => {
+  const { ch, solver } = scene('still');
+  solver.opt.linear = 'micpcg';
+  const tr = new Tracer(ch.n);
+  let factors = 0;
+  for (const e of solver.interval()) {
+    tr.push(e);
+    if (e.op !== 'mic-factor') continue;
+    const field = fieldData(solver, tr, 'auto');
+    assert.equal(field.values[e.cell], e.value, `${tr.sweep.label} at cell ${e.cell}`);
+    if (++factors === 2 * ch.n) break;
+  }
+  assert.equal(factors, 2 * ch.n);
 });
 
 test('MIC(0)-PCG reaches the forcing tolerance on open and trapped systems', () => {
