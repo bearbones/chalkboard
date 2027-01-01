@@ -11,6 +11,25 @@ import { poiseuilleError, poiseuilleSlip, ghiaDeviation, cavityProfiles } from '
 import { mmsConvergence, mmsSolve, MMS_SOLUTIONS, gci3, createSummation, stepSummation, summationErrors, createOscillator, stepOscillator, oscillatorErrors } from '../../aids/fluid-course/src/sims/verification.js';
 import { createPreset, step, magicOf, GHIA_RE100 } from '../../aids/fluid-course/src/sims/lbm.js';
 import { drain } from '../../aids/fluid-course/src/sims/util.js';
+import { mountFloat } from '../../aids/fluid-course/src/chapters/trust/float.js';
+import { pct } from '../../aids/fluid-course/src/chapters/trust/common.js';
+import { mountWidget } from './widget-fixture.js';
+
+test('Float64 mass readout retains the low part used by the error plot', (t) => {
+  const { controls: [increment, jitter], readouts, tick } = mountWidget(t, mountFloat, 'f64');
+  for (const [exponent, vary] of [[-10, false], [-9.14, true], [-6, true]]) {
+    jitter.checked = vary;
+    increment.value = exponent;
+    increment.input();
+    tick();
+    const s = createSummation({ precision: 'f64', increment: 10 ** exponent, jitter: vary ? 0.5 : 0 });
+    stepSummation(s, 10000);
+    const error = summationErrors(s).naiveAddedRel;
+    assert.ok(error > 0);
+    // For Float64 the plain sum is the high part, so the low part has the opposite sign.
+    assert.equal(readouts[1].textContent, `${s.lo > 0 ? 'lost' : 'gained'} ${pct(error)}`);
+  }
+});
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} got ${a}, want ${b} ± ${tol}`);
 const PS = Array.from({ length: 64 }, (_, i) => i + 1);
