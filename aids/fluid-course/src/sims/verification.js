@@ -991,7 +991,8 @@ export function richardson3(f1, f2, f3, r = 2) {
 // The apparent order solves
 //   p = |ln|e32/e21| + q(p)| / ln r21,  q(p) = ln((r21^p - s)/(r32^p - s)),
 //   s = sign(e32/e21),
-// by fixed-point iteration from q = 0 (exact for constant r).
+// by fixed-point iteration from q = 0 (exact for constant r), with a
+// bisection fallback for poorly conditioned iterations on uneven grids.
 // Returns p, the extrapolated value, e_a^21, e_ext^21, GCI_fine^21 (as
 // fractions, not percent), the coarse-pair GCI_32 (relative to f2), and
 // Roache's asymptotic-range ratio GCI_32 / (r21^p GCI_21), which is ~1 when
@@ -1014,21 +1015,42 @@ export function gci3({ f, h = null, N = null, dim = 2, r21 = null, r32 = null, F
   const e32 = f3 - f2;
   const ratio = e32 / e21;
   const s = Math.sign(ratio);
-  const lnr = Math.log(r21);
   const a = Math.log(Math.abs(ratio));
-  let p = Math.abs(a) / lnr;
+  const log21 = Math.log(r21);
+  const log32 = Math.log(r32);
+  let p = Math.abs(a) / log21;
   let iterations = 0;
   let converged = false;
+  // On the positive-order branch |e32/e21| = (r32^p - s)/(1 - s r21^-p)
+  // increases from log32/log21 (or 1 for alternating errors). If fixed
+  // point iteration stalls or overshoots, bisect this same equation.
+  // The denominator is at most 2, giving an upper bound on the root.
+  const bracketed = Number.isFinite(ratio) && Math.abs(ratio) > (s > 0 ? log32 / log21 : 1);
+  let lo = 0;
+  let hi = Math.log1p(2 * Math.abs(ratio)) / log32;
+  let bisect = false;
   for (; iterations < maxIter; iterations++) {
-    const q = Math.log((r21 ** p - s) / (r32 ** p - s));
-    const pNew = Math.abs(a + q) / lnr;
-    if (!Number.isFinite(pNew)) {
+    let change;
+    if (!bisect) {
+      const q = Math.log((r21 ** p - s) / (r32 ** p - s));
+      const next = (a + q) / log21;
+      bisect = bracketed && (iterations >= 20 || !(next > 0 && next <= hi));
+      change = Math.abs(Math.abs(next) - p);
+      p = Math.abs(next);
+    }
+    if (bisect) {
+      p = (lo + hi) / 2;
+      const num = s > 0 ? Math.expm1(p * log32) : 1 + Math.exp(p * log32);
+      const den = s > 0 ? -Math.expm1(-p * log21) : 1 + Math.exp(-p * log21);
+      if (num < Math.abs(ratio) * den) lo = p;
+      else hi = p;
+      change = hi - lo;
+    }
+    if (!Number.isFinite(p)) {
       p = NaN;
       break;
     }
-    const dp = Math.abs(pNew - p);
-    p = pNew;
-    if (dp < tol * Math.max(1, p)) {
+    if (change < tol * Math.max(1, p)) {
       converged = true;
       iterations++;
       break;
