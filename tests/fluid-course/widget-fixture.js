@@ -3,6 +3,8 @@ import { Plot } from '../../aids/fluid-course/src/kit/plot.js';
 
 export function mountWidget(t, mount, preset = '') {
   const controls = [];
+  const buttons = [];
+  const canvas = new Proxy({}, { get: () => () => {} });
   const readouts = [];
   class Element {
     constructor(tag) {
@@ -11,6 +13,7 @@ export function mountWidget(t, mount, preset = '') {
       this.classList = { add() {} };
       if (tag === 'select' || tag === 'input') controls.push(this);
       if (tag === 'dd') readouts.push(this);
+      if (tag === 'button') buttons.push(this);
     }
     append(...nodes) {
       for (const node of nodes) {
@@ -22,13 +25,14 @@ export function mountWidget(t, mount, preset = '') {
     replaceChildren(...children) { this.children = children; }
     setAttribute(k, v) { this[k] = String(v); }
     addEventListener(type, fn) { this[type] = fn; }
-    getContext() { return { setTransform() {} }; }
+    getContext() { return canvas; }
   }
 
   let frame;
   const globals = {
     document: { createElement: (tag) => new Element(tag), createTextNode: String, addEventListener() {}, removeEventListener() {} },
     Node: Element, Option: Element, window: {},
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
     ResizeObserver: class { observe() {} disconnect() {} },
     IntersectionObserver: class {
       constructor(fn) { this.fn = fn; }
@@ -58,5 +62,5 @@ export function mountWidget(t, mount, preset = '') {
   const fig = new Element('figure');
   fig.dataset.preset = preset;
   cleanup = mount(fig, { signal: controller.signal });
-  return { controls, readouts, status: fig.children.at(-1), tick: () => frame(16) };
+  return { controls, buttons, readouts, status: fig.children.at(-1), tick: () => frame(16) };
 }

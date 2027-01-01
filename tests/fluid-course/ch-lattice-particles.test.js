@@ -12,6 +12,30 @@ import {
 } from '../../aids/fluid-course/src/sims/ch-lattice-particles-gas.js';
 import { createLBM, createPreset, initEquilibrium, collide, stream, equilibrium, step, health, totalMass, kineticEnergy, D2Q9 } from '../../aids/fluid-course/src/sims/lbm.js';
 import { createSPH, step as sphStep, diagnostics, damBreakFront } from '../../aids/fluid-course/src/sims/sph.js';
+import { mountCollide } from '../../aids/fluid-course/src/chapters/lattice-particles/collide.js';
+import { mountWidget } from './widget-fixture.js';
+
+test('changing relaxation time predicts the next collision without revising the last one', (t) => {
+  const { controls: [tau], buttons: [collide], readouts, status } = mountWidget(t, mountCollide);
+  const [, , deviation, measured, predicted] = readouts;
+  collide.click();
+  assert.equal(measured.textContent, '-0.250');
+  const before = deviation.textContent;
+  const report = status.textContent;
+  assert.match(report, /1\.25/);
+
+  tau.value = '2';
+  tau.input();
+  assert.equal(predicted.textContent, '0.500');
+  assert.equal(measured.textContent, '-0.250');
+  assert.equal(deviation.textContent, before);
+  assert.equal(status.textContent, report);
+
+  collide.click();
+  assert.equal(measured.textContent, '0.500');
+  assert.equal(Number(deviation.textContent), Number(before) / 2);
+  assert.match(status.textContent, /0\.50/);
+});
 
 const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b} (tol ${tol})`);
 

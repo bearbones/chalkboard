@@ -148,13 +148,14 @@ export function mountCollide(fig) {
     ratio: readout(f.readouts, { label: 'last collision ×', fmt: (v) => (Number.isFinite(v) ? v.toFixed(3) : '–'), title: 'Measured factor by which the last collision multiplied each f − f^eq of the middle node' }),
     pred: readout(f.readouts, { label: '1 − 1/τ', fmt: (v) => v.toFixed(3), title: 'BGK prediction for that factor' }),
   };
+  const predict = () => ro.pred.set(1 - 1 / L.tau);
   function report() {
     const nd = node(MID);
     ro.rho.set(nd.rho);
     ro.u.set(`(${nd.ux.toFixed(3)}, ${nd.uy.toFixed(3)})`);
     ro.neq.set(nd.neq);
     ro.ratio.set(lastRatio, Number.isFinite(lastRatio) && lastRatio < 0 ? 'bad' : '');
-    ro.pred.set(1 - 1 / L.tau);
+    predict();
     const msg = {
       start: 'The middle node moves to the right and carries some stress (arrow tips off their equilibrium rings). Press Collide.',
       collide: `Collide: each population moved 1/τ = ${(1 / L.tau).toFixed(2)} of the way to its equilibrium ring. Density and velocity did not change.${L.tau < 1 ? ' With τ < 1 it overshoots: the non-equilibrium part changes sign.' : ''}`,
@@ -192,7 +193,8 @@ export function mountCollide(fig) {
     fmt: fmtTau,
     onInput: (v) => {
       setCollision(L, { tau: v });
-      report();
+      // Only the prediction changes until the next collision.
+      predict();
     },
   });
 
