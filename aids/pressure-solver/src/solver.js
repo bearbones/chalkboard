@@ -480,6 +480,8 @@ export class PressureSolver {
       dV = new Float64Array(n),
       dA = new Float64Array(n),
       dH = new Float64Array(n);
+    // A trace stop can pause mid-transfer. Stage the boundary balance too.
+    let externalMass = ch.externalMass;
     // Move fraction f of donor cell d's contents into r.
     const move = (d, r, F) => {
       const f = F / cur.O[d];
@@ -496,7 +498,7 @@ export class PressureSolver {
         dV[r] += V;
         dA[r] += A;
         dH[r] += E;
-      } else ch.externalMass -= W + A;
+      } else externalMass -= W + A;
     };
     for (let i = 0; i < n; i++) {
       if (ch.openRight(i) && cur.u[i] !== 0) {
@@ -516,7 +518,7 @@ export class PressureSolver {
           const A = F * P.RHO_AIR_ATM;
           dA[i] += A;
           dH[i] += A * P.CP_AIR * P.T_ATM;
-          ch.externalMass += A;
+          externalMass += A;
         }
         yield { t: 'op', op: 'transport', cell: i, face: { a: i, b: -1, dir: 'top' }, reads: [i] };
       }
@@ -528,6 +530,7 @@ export class PressureSolver {
       ch.ma[i] = Math.max(0, ch.ma[i] + dA[i]);
       ch.H[i] = x.H[i] + dH[i];
     }
+    ch.externalMass = externalMass;
     ch.u.set(cur.u);
     ch.v.set(cur.v);
     ch.top.set(cur.top);
