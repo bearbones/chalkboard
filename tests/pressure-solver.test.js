@@ -73,6 +73,22 @@ for (const sc of SCENARIOS) {
   });
 }
 
+test('pausing at a top face keeps boundary mass in sync with the chamber', () => {
+  for (const id of ['hot', 'cold']) {
+    const { ch, solver } = scene(id);
+    const mass = () => ch.water.reduce((m, w, i) => m + w + ch.ma[i], 0) - ch.externalMass;
+    const before = mass();
+    let faces = 0;
+    for (const e of solver.interval()) {
+      if (e.op !== 'transport' || e.face.dir !== 'top') continue;
+      faces++;
+      assert.ok(Math.abs(mass() - before) < 1e-10, `${id} face ${e.cell}: drift ${mass() - before}`);
+    }
+    assert.ok(faces > 0 && ch.externalMass !== 0);
+    assert.ok(Math.abs(mass() - before) < 1e-10);
+  }
+});
+
 test('the Jacobian matches finite differences of the residual', () => {
   const { solver } = scene('cold');
   const { ch, x } = solver;
