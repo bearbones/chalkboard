@@ -384,7 +384,6 @@ export function* micpcg(A, b, ctx, { eta, maxIter = 400 }) {
     d = new Float64Array(n),
     q = new Float64Array(n);
   ctx.micZ = z;
-  ctx.micPre = pre[0];
   for (let i = 0; i < n; i++) r[i] = -b[i]; // r = (−b) − (−A)·0
 
   const idx = (k, rev) => ((k / w) | 0) * w + (rev ? w - 1 - (k % w) : k % w);
@@ -394,6 +393,7 @@ export function* micpcg(A, b, ctx, { eta, maxIter = 400 }) {
   yield { t: 'enter', kind: 'hierarchy', label: 'Build mirrored MIC(0) incomplete Cholesky factors' };
   for (let rev = 0; rev < 2; rev++) {
     const p = pre[rev];
+    ctx.micPre = p;
     yield { t: 'enter', kind: 'sweep', label: `MIC(0) factor (${rev ? 'right→left' : 'left→right'})`, level: 0 };
     for (let k = 0; k < n; k++) {
       const i = idx(k, rev);
