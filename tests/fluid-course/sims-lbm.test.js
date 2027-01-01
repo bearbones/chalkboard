@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   D2Q9, CS2, equilibrium, viscosity, tauFromViscosity, suggestTau, reynolds, tauMinus, magicOf,
-  createLBM, createPreset, initEquilibrium, addDisk, setSolid, setCollision, setBodyForce, step, stepPhases,
+  createLBM, createPreset, initEquilibrium, addDisk, setSolid, setCollision, setBodyForce, setWallVelocity, step, stepPhases,
   macroscopic, vorticity, totalMass, kineticEnergy, health, applyBoundaries,
   poiseuilleProfile, taylorGreenRate, GHIA_RE100, PRESETS, COLLISIONS, SCHEMES, BOUNDARIES,
 } from '../../aids/fluid-course/src/sims/lbm.js';
@@ -160,6 +160,20 @@ test('mass is conserved to 1e-10 in a periodic run, and with a moving lid and an
   const m0 = totalMass(C);
   step(C, 2000);
   assert.ok(Math.abs(totalMass(C) - m0) / m0 < 1e-10, `cavity drift ${(totalMass(C) - m0) / m0}`);
+});
+
+test('starting the lid mid-run transfers momentum on the very next bounce-back', () => {
+  const L = createLBM({ nx: 8, ny: 6, boundaries: { bottom: 'wall', top: 'wall' } });
+  step(L);
+  const U = 0.06;
+  setWallVelocity(L, 'top', U);
+  step(L);
+  macroscopic(L);
+  // From rest each reflected diagonal contributes 6 (1/36) ρ U to x momentum.
+  for (let i = 0; i < L.nx; i++) {
+    close(L.ux[i + (L.ny - 1) * L.nx], U / 3, 1e-14, 'top row');
+    close(L.ux[i + (L.ny - 2) * L.nx], 0, 1e-14, 'one row below');
+  }
 });
 
 test('Guo forcing adds exactly F of momentum per cell per step; with no force momentum is conserved', () => {
