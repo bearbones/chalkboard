@@ -10,6 +10,8 @@ import { totalVariation, observedOrders } from '../../aids/fluid-course/src/sims
 import { createHeat, step as heatStep, dtForR, fillExact, HEAT_DEMOS, heatDemoDt, thomas, assembleHeat, amplification, createAdvDiff, solveAdvDiff } from '../../aids/fluid-course/src/sims/diffusion.js';
 import { stiffnessRatio, heatExplicitLimit, createProblem, createIntegrator, step as odeStep, fillExact as odeExact, maxStableStep, stabilityValue, stabilityAbs, heatEigenvalues } from '../../aids/fluid-course/src/sims/stiff.js';
 import { richardsonRoots, richardsonAmplification, richardsonStep, chapterHeatStep, heatRefinementStudy, dufortFrankelModulus, RICHARDSON } from '../../aids/fluid-course/src/sims/ch-stiffness-richardson.js';
+import { mountOde } from '../../aids/fluid-course/src/chapters/stiffness/ode.js';
+import { Plot } from '../../aids/fluid-course/src/kit/plot.js';
 import { tex } from '../../aids/fluid-course/src/kit/math.js';
 
 const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b} (tol ${tol})`);
@@ -26,6 +28,62 @@ const runHeat = (preset, scheme, n, r, steps, extra = {}) => {
   for (let k = 0; k < steps; k++) heatStep(s, { scheme, dt, ...extra });
   return s;
 };
+
+// Exercise the widget's real controls and status in Node. Skip canvas painting.
+function mountOdeControls(t) {
+  const controls = [];
+  class Element {
+    constructor(tag) {
+      this.style = {};
+      this.dataset = {};
+      this.classList = { add() {} };
+      if (tag === 'select' || tag === 'input') controls.push(this);
+    }
+    append() {}
+    querySelector() { return null; }
+    replaceChildren(...children) { this.children = children; }
+    setAttribute(k, v) { this[k] = String(v); }
+    addEventListener(type, fn) { this[type] = fn; }
+    getContext() { return { setTransform() {} }; }
+  }
+  const globals = {
+    document: { createElement: (tag) => new Element(tag), createTextNode: String },
+    Node: Element, Option: Element, window: {},
+    ResizeObserver: class { observe() {} disconnect() {} },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key);
+    t.after(() => old ? Object.defineProperty(globalThis, key, old) : delete globalThis[key]);
+    globalThis[key] = value;
+  }
+  t.mock.method(Plot.prototype, 'render', () => {});
+  t.mock.method(Plot.prototype, 'renderLegend', () => {});
+  const fig = new Element('figure');
+  t.after(mountOde(fig));
+  const [problem, method, step] = controls;
+  return (id, scheme, h) => {
+    problem.value = id;
+    method.value = scheme;
+    method.change();
+    step.value = Math.log10(h);
+    step.input();
+    return fig.children.at(-1).textContent;
+  };
+}
+
+test('ODE status uses amplification even when an unstable run finishes', (t) => {
+  const status = mountOdeControls(t);
+  for (const [scheme, h] of [['rk4', 0.0028], ['euler', 0.00201], ['euler', 0.5]]) {
+    assert.ok(stabilityAbs(scheme, -1000 * h, 0) > 1);
+    const message = status('pr', scheme, h);
+    assert.match(message, /outside|unstable/i);
+    assert.doesNotMatch(message, /stopped/i);
+  }
+  assert.match(status('pr', 'euler', 0.0021), /stopped/i);
+  assert.match(status('pr', 'rk4', 0.0027), /^Stable/);
+  assert.match(status('pr2', 'trapezoid', 0.1), /flips sign/);
+  assert.doesNotMatch(status('pr2', 'heun', 0.00195), /flips sign/);
+});
 
 // ---------------------------------------------------------------- Richardson's leapfrog
 
