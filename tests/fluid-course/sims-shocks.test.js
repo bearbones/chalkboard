@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TORO_TESTS, GUESSES, solveRiemann, exactRiemann, riemannInto, makeRiemannSolution, sampleRiemann, vacuumCase,
-  starFunction,
+  starFunction, riemannProfile,
 } from '../../aids/fluid-course/src/sims/riemann.js';
 import {
   BURGERS_SCHEMES, BURGERS_PRESETS, LIMITERS, burgersFlux, burgersRiemann, rhSpeed, createBurgers, resetBurgers, stepBurgers,
@@ -178,6 +178,16 @@ function checkFans(s, label) {
     }
   }
 }
+
+test('Riemann cell averages resolve an initial jump on a subcell boundary', () => {
+  const sol = exactRiemann({ rho: 5, u: 2, p: 1 }, { rho: 1, u: -2, p: 3 });
+  const rho = [], u = [], p = [];
+  // The jump at 7/16 leaves three of the four samples in [1/4, 1/2] on the left.
+  riemannProfile(sol, [1 / 8, 3 / 8, 5 / 8], 7 / 16, 0, rho, u, p, { sub: 4, dx: 1 / 4 });
+  assert.deepEqual(rho, [5, 4, 1]);
+  assert.deepEqual(u, [2, 1, -2]);
+  assert.deepEqual(p, [1, 1.5, 3]);
+});
 
 test('exact rarefaction fans in vacuum and sonic cases: characteristics, isentropes, invariants, continuity', () => {
   const a = Math.sqrt(G);
