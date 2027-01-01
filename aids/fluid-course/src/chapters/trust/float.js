@@ -144,7 +144,9 @@ export function mountFloat(fig, { signal }) {
       const inc = incS.value;
       const total = se.exact;
       const half = ulp(prec === 'f32' ? Math.fround(total) : total, prec) / 2;
-      const signed = (S.naive - (S.hi + S.lo)) / se.added;
+      // Subtract before applying the low part, as in summationErrors.
+      // Rounding hi + lo first can erase the entire Float64 error.
+      const signed = (S.naive - S.hi - S.lo) / se.added;
       r.k.set(S.k.toLocaleString('en-US'));
       r.a.set(S.k ? `${signed < 0 ? 'lost' : 'gained'} ${pct(Math.abs(signed))}` : '–', S.k && Math.abs(signed) > 1e-3 ? 'bad' : '');
       r.b.set(S.k ? pct(se.kahanAddedRel) : '–', S.k ? 'good' : '');
