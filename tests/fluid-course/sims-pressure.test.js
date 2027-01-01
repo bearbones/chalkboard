@@ -225,6 +225,17 @@ test('vorticity of solid-body rotation is 2Ω; bilinear sampling and face/centre
   }
 });
 
+test('MAC channel sampling wraps vertical velocity across the sides and clamps at the walls', () => {
+  const h = 1 / 4;
+  const g = G.macGrid(4, 2, h, { bc: { left: 'periodic', right: 'periodic' } });
+  g.v.set([2, 0, 0, 6], g.nx); // interior faces at y = h
+  // Both ends of the channel lie halfway between the last and first v faces.
+  for (const x of [0, g.nx * h]) {
+    assert.equal(G.sampleV(g, x, h), 4);
+    assert.equal(G.sampleV(g, x, -h), 0);
+  }
+});
+
 test('MAC divergence is second-order accurate', () => {
   const errs = [];
   for (const n of [16, 32, 64]) {
