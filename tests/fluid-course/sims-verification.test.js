@@ -346,6 +346,28 @@ test('observed order helpers', () => {
   near(fit.C, 3, 1e-10);
 });
 
+test('GCI recovers power laws with unequal refinement ratios', () => {
+  // Table input in the widget. Either pair can refine much more than the other.
+  for (const N of [[100, 80, 40], [60, 50, 10], [100, 20, 19]]) {
+    for (const dim of [1, 2, 3]) {
+      for (const p of [1, 2, 3]) {
+        const f = N.map((n) => 1 + (10 / n) ** (p / dim));
+        if (f[2] - f[1] > f[1] - f[0]) {
+          const g = V.gci3({ f, N, dim });
+          assert.ok(g.converged, `N=${N}, dim=${dim}, p=${p}`);
+          near(g.p, p, 1e-10);
+          near(g.fExt21, 1, 1e-10);
+          near(g.gciFine21, 1.25 * (f[0] - 1) / f[0], 1e-10);
+        }
+        // Alternating errors use the plus sign in Celik's order equation.
+        const alt = V.gci3({ f: [f[0], 2 - f[1], f[2]], N, dim });
+        assert.ok(alt.converged);
+        near(alt.p, p, 1e-10);
+      }
+    }
+  }
+});
+
 test('GCI procedure reproduces Celik et al. (2008) Table 1', () => {
   const pct = (x) => 100 * x;
   for (const ex of V.GCI_EXAMPLES) {
