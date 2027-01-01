@@ -34,6 +34,7 @@ import {
   turbSpectrum,
   turbShells,
   turbVorticity,
+  turbSetVorticity,
   turbVelocity,
   turbDissipation,
   turbSuggestDt,
@@ -903,6 +904,19 @@ test('2-D vortex pair: merges above the critical core size, co-rotates below it'
   };
   assert.equal(count({ nu: 5e-4, radius: 0.3, separation: 1.2 }), 1, 'a/b = 0.25 merges');
   assert.equal(count({ nu: 2e-4, radius: 0.2, separation: 1.5 }), 2, 'a/b = 0.13 does not');
+});
+
+test('replacing vorticity after a step updates the suggested CFL time step', () => {
+  const n = 32;
+  const s = createTurb2D({ n, nu: 0, ic: 'mode', mode: [1, 0], amplitude: 1 });
+  stepTurb2D(s);
+  // For ω = A cos(x), v = A sin(x) and u = 0. The grid includes the peak at π/2.
+  const cfl = 0.5;
+  assert.ok(Math.abs(turbSuggestDt(s, cfl, 1) - cfl * s.dx) < 1e-12);
+  const w = Float64Array.from({ length: n * n }, (_, q) => 4 * Math.cos((q % n) * s.dx));
+  turbSetVorticity(s, w);
+  const dt = turbSuggestDt(s, cfl, 1);
+  assert.ok(Math.abs(dt - cfl * s.dx / 4) < 1e-12, `dt after quadrupling the speed: ${dt}`);
 });
 
 test('2-D presets: phone-sized unless marked heavy, and every one keeps the CFL number <= 0.5', () => {
